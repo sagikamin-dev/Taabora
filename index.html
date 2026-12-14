@@ -304,7 +304,7 @@ body.mode-home #gAreas{display:none}
 .ac.ifr{color:#e8f4ff}.ac.ifr .plane{fill:#e8f4ff}
 .ac.train{color:#c9b6ff}
 .ac .zt{fill:#ffd166;font-weight:700}
-.ac .dl{fill:#9fe3c0;font-weight:600;paint-order:stroke;stroke:var(--land)}
+.ac .dstl{fill:#9fe3c0;font-weight:600;paint-order:stroke;stroke:var(--land)}
 .ac .idI{fill:#ffd166;font-weight:800;paint-order:stroke;stroke:var(--land)}
 .ac .idr{fill:none;stroke:#ffd166;animation:idp .8s ease-in-out infinite}
 @keyframes idp{50%{opacity:.25}}
@@ -1140,6 +1140,11 @@ Engine.prototype.apply0=function(act){
   if(act.sayAgain && a){ fb.kind='sayagain'; fb.reply=a.lastTx||a.lastSaid||'לא אמרתי כלום'; return fb; }
   if(!a){ fb.ok=false; fb.kind='nocs'; fb.msgs.push(act.unknownCs?'אות הקריאה '+act.unknownCs+' לא נמצא במרחב.':'לא זוהה אות קריאה. התחל את השידור באות הקריאה.'); return fb; }
   var did=false;
+  // a CVFR flight and a name that is also an IFR point ("גילם"): he means the CVFR point (גילעם, עתלית)
+  if(a.rules!=='ifr' && act.points && act.points.length){ act.points=act.points.map(function(i){ var tw={GALIM:'גילעם',ATLIT:'עתלית'}[g.P[i].n]; return (tw && g.byName[tw]!=null)?g.byName[tw]:i; }); }
+  // a route back through the point he has just passed turns him around: the pilot asks instead of doing it
+  if(a.rules!=='ifr' && !a.jump && !a.train && a.from!=null && a.to!=null && act.points && act.points.length && (function(){ var s=[a.from,a.to]; act.points.forEach(function(p){ if(s[s.length-1]!==p) s.push(p); }); for(var i=0;i+2<s.length;i++) if(s[i]===s[i+2]) return true; return act.points.indexOf(a.from)>=0 && act.points.indexOf(a.to)<0; })()){
+    fb.ok=false; fb.kind='route'; var pn=g.P[a.from].n; fb.msgs.push(a.cs+' כבר חלף על '+pn+' (בדרך ל'+g.P[a.to].n+'). הנתיב שנתת מחזיר אותו אחורה.'); fb.reply='כבר חלפתי את '+pn+', לחזור אחורה?'; return fb; }
   // coordination with the next unit, through the coordinator (not on the radio)
   if(act.coord){
     var cu=this.coordWith(a); fb.coord=true; fb.coordUnit=cu;
@@ -1825,7 +1830,7 @@ var SVGNS='http://www.w3.org/2000/svg';
 function el(tag,attrs,parent){ var e=document.createElementNS(SVGNS,tag); for(var k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
 function lsGet(k,d){ try{ var v=localStorage.getItem(k); return v==null?d:v; }catch(e){ return d; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-var VERSION='גרסה 4.19 · 14.12';
+var VERSION='גרסה 4.20 · 14.12';
 if(/netlify\.app$/.test(location.hostname)) document.body.classList.add('netlify');
 DATA_AREAS=DATA.areas||[];
 var g=new Graph(buildNet(DATA)), eng=null, mode='home', diff=lsGet('cvfr_diff','medium'), running=false, paused=false;
@@ -2339,8 +2344,8 @@ function drawList(vs,sel){
     E.t1.textContent=a.cs+(a.aw?' ●':'')+(a.coord?' ✓':'')+(a.need?' תאם':'');
     E.t2.textContent=String(Math.round(a.alt/100)).padStart(3,'0')+a.arrow+'  '+Math.round(a.spd/10);
     E.zt.textContent=a.zt||''; E.zt.setAttribute('x',tx); E.zt.setAttribute('y',ty+fs*2.25); E.zt.setAttribute('font-size',fs*1.05); E.zt.style.strokeWidth=2.6*k;
-    if(!E.dl){ E.dl=el('text',{'class':'dl','text-anchor':'end',direction:'rtl'},E.g); }
-    E.dl.textContent=a.dl||''; E.dl.setAttribute('x',a.x-12*k); E.dl.setAttribute('y',a.y+4*k); E.dl.setAttribute('font-size',fs*0.95); E.dl.style.strokeWidth=2.6*k;
+    if(!E.dl){ E.dl=el('text',{'class':'dstl','text-anchor':'end'},E.g); }
+    E.dl.textContent=a.dl||''; E.dl.setAttribute('x',a.x-11*k); E.dl.setAttribute('y',a.y+fs*0.35); E.dl.setAttribute('font-size',fs*0.9); E.dl.style.strokeWidth=2.6*k;
     if(!E.iI){ E.iI=[0,1,2].map(function(){ return el('text',{'class':'idI','text-anchor':'middle','dominant-baseline':'central'},E.g); }); }
     E.iI.forEach(function(q,j){ if(!a.ident){ q.textContent=''; return; } var d=(13+j*10)*k; q.textContent='I'; q.setAttribute('x',a.x-Math.cos(a.hdg)*d); q.setAttribute('y',a.y-Math.sin(a.hdg)*d); q.setAttribute('font-size',fs*1.25); q.style.strokeWidth=2.6*k; });
     E.idr.setAttribute('cx',a.x); E.idr.setAttribute('cy',a.y); E.idr.setAttribute('r',a.ident?r*2.6:0); E.idr.setAttribute('stroke-width',1.6*k);
