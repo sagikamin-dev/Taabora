@@ -347,6 +347,8 @@ body.nonames #names .pname:not(.ifrpt){display:none} body.shownames #names.off{d
 .ctab td.n{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
 body.drbare #gPts,body.drbare #gIfr text{display:none}
 body.drhud #stat .clock,body.drhud #stat #score,body.drhud #stat .tr{display:none}
+#onbSheet{z-index:80}
+#onbBtns button{min-height:48px;touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -517,7 +519,7 @@ var NM = 21; // chart units per nautical mile (1:250,000)
 
 var PHON = {
   A:['אלפא','אלפה','alpha','alfa'], B:['בראבו','ברבו','בראוו','bravo'], C:['צרלי','צארלי','צרלה','charlie','charly'],
-  D:['דלתא','דלטא','דלתה','דלטה','delta'], E:['אקו','אקהו','אקוו','echo'], F:['פוקסטרוט','פוקסטרט','foxtrot'],
+  D:['דלתא','דלטא','דלתה','דלטה','delta'], E:['אקו','אקהו','אקוו','echo'], F:['פוקסטרוט','פוקסטרט','פוקס','foxtrot'],
   G:['גולף','golf'], H:['הוטל','הוטה','hotel'], I:['אינדיה','אינדייה','אינדיא','india'], J:['גולייט','גוליט','גולייאט','juliet','juliett'],
   K:['קילו','kilo'], L:['לימה','לימא','lima'], M:['מייק','מיק','mike'], N:['נובמבר','november'], O:['אוסקר','oscar'],
   P:['פאפא','פפא','פאפה','papa'], Q:['קוויבק','קבק','קוויבאק','quebec'], R:['רומיאו','רומאו','רומיו','romeo'],
@@ -744,7 +746,7 @@ var DEST_CIV={'בת גלים':'חיפה','עכו':'חיפה','גילעם':'חי�
   'תל יונה':'פלמחים','דינה':'פלמחים','שורש':'ירושלים','עיינות צוקים':'מצדה'};
 var DEST_MIL={'כפר חסידים':'רמת דוד','המוביל':'רמת דוד','דליה':'רמת דוד','צומת מגידו':'רמת דוד','עפולה':'רמת דוד','תל יונה':'פלמחים','דינה':'פלמחים'};
 // handoff frequencies (CTR units the trainee needs)
-var FREQ={'חיפה':'133.00','הרצליה':'125.60','פלמחים':'135.55','מגידו':'124.40','רמת דוד':'130.50','ראש פינה':'118.45','קריית שמונה':'126.90','נתב"ג':'120.50','חגב דרומי':'121.15'};
+var FREQ={'פיק':'122.55','חיפה':'133.00','הרצליה':'125.60','פלמחים':'135.55','מגידו':'124.40','רמת דוד':'130.50','ראש פינה':'118.45','קריית שמונה':'126.90','נתב"ג':'120.50','חגב דרומי':'121.15'};
 // CTR upper limits from the CVFR chart (פמ"ת 1/26). alt = upper limit, feet QNH, from GND/MSL
 var CTRS=[{n:'ראש פינה',alt:6000,x:1592,y:568},{n:'חיפה',alt:3000,x:1029,y:785,note:'בסופ"ש 3500'},{n:'רמת דוד',alt:10000,x:1174,y:966},{n:'הרצליה',alt:2000,x:805,y:1577},{n:'נתב"ג',alt:2000,x:869,y:1795,note:'התדר: נתב"ג גישה'},{n:'פלמחים',alt:4000,x:648,y:1934,note:'בגזרה הצפונית מעל הים 1200'}];
 // coordination with neighbours. out: we coordinate before sending an aircraft to them.
@@ -1674,6 +1676,12 @@ function findFreq(text){
 var CVFR_WITH=(function(){ var o={}; if(typeof IFR_ALIAS==='undefined'||!DATA||!DATA.P) return o; Object.keys(IFR_ALIAS).forEach(function(k){ IFR_ALIAS[k].forEach(function(al){ DATA.P.forEach(function(p){ var w=p.n.split(' '); if(w.length>1 && w[w.length-1]===al){ (o[al]=o[al]||[]).push(w.slice(0,-1).join(' ')+' '); } }); }); }); return o; })();
 function cleanTx(t){
   t=String(t||'').replace(/אקס[\s-]+ריי?|x[\s-]+ray/gi,'אקסריי');
+  // "להישמע" as the recognizer hears it, and an "L" (it thinks I said לימה) after the frequency
+  t=t.replace(/(^|[\s,])(ליישמה|להישמה|להשמה|ליישמע|לישמע|לישמה|להשמע|להישמא|ליישמא)(?=[\s,.]|$)/g,'$1להישמע').replace(/(\d)\s*[,.]?\s*(L|l|לימה|אל)\s*\.?\s*$/,'$1 להישמע');
+  // "צומת אייר" is צומת יער
+  t=t.replace(/צומת\s+(אייר|איר|יאר|יער|יאיר|אייער)(?=[\s,.]|$)/g,'צומת יער');
+  // "עליונה" is תל יונה
+  t=t.replace(/(^|[\s,])(ו?)(עליונה|תליונה|טל יונה)(?=[\s,.]|$)/g,'$1$2תל יונה');
   // an IFR point spelled out ("רומיאו אוסקר פאפא") back to its code (ROP)
   if(typeof IFR_SAY!=='undefined'){ var RS={}; Object.keys(SAY).forEach(function(L){ RS[SAY[L].replace(/['׳]/g,'')]=L; });
     t=String(t).replace(/(?:[א-ת'׳]+\s+){2,4}[א-ת'׳]+|(?:[א-ת'׳]+\s+){2}[א-ת'׳]+/g,function(m){ var ws=m.split(/\s+/), out=[], i=0;
@@ -1756,7 +1764,9 @@ function localInterpret(text,g,live,ctx){
   if(!qnh) text=String(text).replace(/(לחץ|לחצ)\s*([\d][\d,.\s]{2,6}\d)/,function(m,k,d){ qnh=d.replace(/\D/g,''); return ' '; });
   text=String(text)
     .replace(/(על הטרנספונדר|על טרנספונדר|הטרנספונדר|טרנספונדר|טרנספונדרים|מכייל|כייל|כיול|קייל|כאיל|כאל|קאל|קיל|כיל|קוד|סקווק)\s*([\d][\d,.\s]{1,6}\d)/,function(m,k,d){ sq=d.replace(/\D/g,''); pre.sqWord=/כי|קי|כיו/.test(k)?'כייל':(/קוד/.test(k)?'קוד':'על הטרנספונדר'); return ' '; });
-  var tUnits=String(text).replace(/(^|[\s,])(ל|ב|מ)?(רמת דוד|ראש פינה|קריית שמונה|קרית שמונה|פלמחים|הרצליה|חיפה|נתב"ג|נתבג|חגב דרומי|מגידו)(?=[\s,.]|$)/g,function(m,s,p,u,off,str){ var bf=str.slice(0,off+s.length); return ((u==='מגידו' && /צומת\s*$/.test(bf)) || /(ת[י]?פגשו|נפגשים|ניפגש|באזור|חלפה|חלף|מתקרב|מעל|ליד)\s*$/.test(bf))?m:s+' '; });
+  var tUnits=String(text).replace(/(^|[\s,])(ל|ב|מ)?(רמת דוד|ראש פינה|קריית שמונה|קרית שמונה|פלמחים|הרצליה|חיפה|נתב"ג|נתבג|חגב דרומי|מגידו|פיק)(?=[\s,.]|$)/g,function(m,s,p,u,off,str){ var bf=str.slice(0,off+s.length), af=str.slice(off+m.length); return ((u==='פיק' && !/^[\s,.]*1[1-3]\d/.test(af)) || (u==='מגידו' && /צומת\s*$/.test(bf)) || new RegExp('^[\\s,.]*(ל|ב)?'+u.replace(/"/g,'\\"')+'(?=[\\s,.]|$)').test(af) || /(ת[י]?פגשו|נפגשים|ניפגש|באזור|חלפה|חלף|מתקרב|מעל|ליד)\s*$/.test(bf))?m:s+' '; });
+  // frequencies are read from the full text: here they would only make a point before them look like a unit ("קריית שמונה, קריית שמונה 126.9")
+  tUnits=tUnits.replace(/(^|[\s,])1[1-3]\d[.,]\d{1,3}(?=[\s,.]|$)/g,'$1 ');
   var tx=parseTx(tUnits,g,live), n=norm(text);
   if(alc){ tx.ac=alc; tx.unknownCs=null; } else if(pre.unknownCs && !tx.ac) tx.unknownCs=pre.unknownCs;
   var act={ac:tx.ac,unknownCs:tx.unknownCs,points:tx.points,alt:tx.alt,altVerb:tx.altVerb,handoff:tx.bye,approve:null,question:null,freq:findFreq(text),legAlts:tx.legAlts||null};
@@ -1830,7 +1840,7 @@ var SVGNS='http://www.w3.org/2000/svg';
 function el(tag,attrs,parent){ var e=document.createElementNS(SVGNS,tag); for(var k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
 function lsGet(k,d){ try{ var v=localStorage.getItem(k); return v==null?d:v; }catch(e){ return d; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-var VERSION='גרסה 4.20 · 14.12';
+var VERSION='גרסה 4.21 · 14.12';
 if(/netlify\.app$/.test(location.hostname)) document.body.classList.add('netlify');
 DATA_AREAS=DATA.areas||[];
 var g=new Graph(buildNet(DATA)), eng=null, mode='home', diff=lsGet('cvfr_diff','medium'), running=false, paused=false;
@@ -2444,10 +2454,11 @@ function recTest(out,b,first){
 }
 // ----- first-open microphone test (phones without AI): can the phone record while the recognizer listens? -----
 function needOnb(){ return isMobile && !!SR && !useAI() && !!window.MediaRecorder && location.protocol!=='file:'; }
-function onbSet(txt,btns){ $('onbMsg').innerHTML=txt; $('onbBtns').innerHTML=''; (btns||[]).forEach(function(b){ var x=document.createElement('button'); x.className=b[2]||'ghost'; x.textContent=b[0]; x.onclick=b[1]; $('onbBtns').appendChild(x); }); }
+function onbSet(txt,btns){ $('onbMsg').innerHTML=txt; $('onbBtns').innerHTML=''; (btns||[]).forEach(function(b){ var x=document.createElement('button'); x.className=b[2]||'ghost'; x.textContent=b[0]; var lastT=0, fire=function(e){ if(e&&e.cancelable) e.preventDefault(); var n=Date.now(); if(n-lastT<600) return; lastT=n; b[1](); }; x.addEventListener('touchend',fire,{passive:false}); x.addEventListener('click',fire); $('onbBtns').appendChild(x); }); }
 function onbOpen(){ $('onbSheet').hidden=false; onbSet('הכלי צריך לבדוק פעם אחת איך המיקרופון עובד בטלפון הזה: זיהוי דיבור, והאם אפשר גם להקליט אותך לתחקור. לוקח 10 שניות.',
   [['התחל בדיקה',onbRun,'primary'],['דלג',onbClose]]); }
 function onbClose(){ $('onbSheet').hidden=true; }
+$('onbSheet').addEventListener('click',function(e){ if(e.target===this) onbClose(); });
 // One try, 10 seconds at most. Heard + real sound in the recording = recording works. Anything else = no recording.
 function onbRun(){
   var PHR='צ\'רלי דלתא אקו, 2500 קלור רידינג', LIMIT=10;
@@ -2468,7 +2479,8 @@ function onbRun(){
       if(heard && url && pk>=0.008){ lsSet('cvfr_recdev','ok'); onbSet('<b class="ok">הכל עובד.</b> שמעתי: "'+heard+'". בתחקור תשמע גם את עצמך.',[['שמע את ההקלטה',function(){ new Audio(url).play().catch(function(){}); }],['סיום',onbClose,'primary']]); return; }
       lsSet('cvfr_recdev','no');
       onbSet((heard?'שמעתי: "'+heard+'", אבל הטלפון לא נותן להקליט במקביל.':'לא שמעתי אותך תוך 10 שניות.')+' ההקלטה לתחקור כבויה. בתחקור תראה את התמלול שלך ותשמע את הטייסים.',[['נסה שוב',onbRun],['סיום',onbClose,'primary']]); };
-    if(mr && mr.state!=='inactive'){ mr.onstop=function(){ var bl=new Blob(ch,{type:mr.mimeType||'audio/webm'}); done(bl.size>800?URL.createObjectURL(bl):null); }; try{ mr.stop(); }catch(e){ done(null); } } else done(null);
+    var fin=false, done1=function(u){ if(fin) return; fin=true; done(u); };
+    if(mr && mr.state!=='inactive'){ mr.onstop=function(){ var bl=new Blob(ch,{type:mr.mimeType||'audio/webm'}); done1(bl.size>800?URL.createObjectURL(bl):null); }; try{ mr.stop(); }catch(e){ done1(null); } setTimeout(function(){ done1(null); },1800); } else done1(null);
   }
   try{ r.start(); }catch(e){ ended=true; clearInterval(tick); clearTimeout(timer); onbSet('לא הצלחתי להפעיל זיהוי דיבור: '+e.message,[['סגור',onbClose]]); }
 }
@@ -3221,14 +3233,17 @@ var Study=(function(){
       var hu=DR.hanU.shift(), hpool=shuffle(hU[hu].slice());
       for(var k2=0;k2<80 && !a;k2++){ var de2=hpool[k2%hpool.length], es2=shuffle(g.ends.slice()), p2=null;
         for(var q2=0;q2<es2.length && !p2;q2++){ var en2=es2[q2]; if(en2===de2||g.exitOnly[g.P[en2].n]) continue; var pt2=g.path(en2,de2,false); if(pt2 && pt2.length>=3) p2={entry:en2,dest:de2,path:pt2}; }
-        if(!p2) continue; var c2=eg.makeAc(false,p2); if(AIRSTRIP[eg.destName(c2)]) continue; a=c2; }
+        if(!p2) continue; var c2=eg.makeAc(false,p2); a=c2; }
       if(!a){ DR.fails=(DR.fails||0)+1; if(DR.fails<6) return drMake(kind); }
       var full=g.path(a.entry,a.dest,a)||[a.entry,a.dest], n=full.length;
       a.from=full[n-2]; a.to=full[n-1]; a.cleared=[]; a.plan=[]; var F=g.P[a.from], T=g.P[a.to];
       a.x=F.x+(T.x-F.x)*0.45; a.y=F.y+(T.y-F.y)*0.45; a.sx=F.x; a.sy=F.y; a.prog=0.45; a.hdg=Math.atan2(T.y-F.y,T.x-F.x); a.alt=g.alt(a.from,a.to)||a.alt||2000;
       a.received=true; a.checkedIn=true; a.qnh=String(eg.qnh); a.squawk='5124'; a.destAsked=true; a.coord=true; a.coordT=0;
       eg.ac=[a]; eg.out=[]; var unit=eg.handUnit(a);
-      S.call=a.say+' '+fmtAlt(a.alt)+' '+g.P[a.from].n; S.tags.push('התיאום בוצע. יעד: '+eg.destName(a));
+      S.call=a.say+' '+fmtAlt(a.alt)+' '+g.P[a.from].n;
+      // from a point with exits to more than one unit (כפר חסידים: חיפה or רמת דוד), say which one was coordinated
+      var exU={}; g.adj[a.from].forEach(function(x){ if(g.ends.indexOf(x.to)>=0){ var u0=eg.handUnit({dest:x.to}); if(FREQ[u0]) exU[u0]=1; } });
+      S.tags.push(Object.keys(exU).length>1?'תיאמת עם '+unit+'. יעד: '+eg.destName(a):'התיאום בוצע. יעד: '+eg.destName(a));
       S.ideal=[a.cs+' '+fmtAlt(a.alt)+' '+g.P[a.to].n+', '+unit+' '+fmtFreq(FREQ[unit])+', להישמע'];
       S.goal=function(fb){ return fb.handoff; };
       S.extra=function(act,fb,text){ var e=[]; if(!fb.handoff) e.push('לא זוהתה העברה: יחידה ותדר ("'+unit+' '+fmtFreq(FREQ[unit])+'")'); if(!act.points.length) e.push('חסרה נקודת היציאה ('+g.P[a.to].n+')'); if(!/להש?מע|להישמע/.test(text)) e.push('חסר "להישמע" בסוף'); return e; };
