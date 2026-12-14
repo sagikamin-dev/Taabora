@@ -882,6 +882,7 @@ Engine.prototype.spawn=function(){
     var plan=this.planFlight(mil); if(!plan) continue;
     if(this.live().some(function(a){ return a.entry===plan.entry && (a.from==null||a.from===plan.entry); })) continue;
     var a=this.makeAc(mil,plan); if(a.depFrom && !this.depOk(a.depFrom)) continue; var c=this.predict([a].concat(this.live()),420).filter(function(x){return x.a===a||x.b===a;});
+    if(c.some(function(x){ return x.t<150; }) || !this.spawnClear(a,1)) continue;
     if(!best) best=a; if(want===!!c.length){ best=a; break; }
   }
   if(!best) return null;
@@ -893,6 +894,10 @@ Engine.prototype.spawn=function(){
   this.call(best,'entry');
   this.emit('newac',{ac:best}); return best;
 };
+// a new aircraft never appears in conflict: nobody close at its level now, and no loss of separation in the first minutes
+Engine.prototype.spawnClear=function(a,h,rad){ rad=rad||(a.rules==='ifr'?8:4); var me=this, live=this.live().filter(function(x){ return !x.jump; });
+  if(live.some(function(x){ var dh=Math.hypot(x.x-a.x,x.y-a.y)/NM, tg=me.target(x); return dh<rad && (Math.abs(x.alt-a.alt)<1000 || Math.abs(tg-a.alt)<1000 || (x.alt-a.alt)*(tg-a.alt)<0); })) return false;
+  return !this.predict([a].concat(live),h||180).some(function(c){ return c.a===a||c.b===a; }); };
 var DATA_AREAS=[]; // training areas, set by the page
 // IFR flight: enters at an airway end, flies the airways. Air Haifa often lands at Haifa: switches to CVFR on the way.
 Engine.prototype.spawnIfr=function(){
@@ -913,6 +918,7 @@ Engine.prototype.spawnIfr=function(){
   if(plan.path[1]!==plan.dest){ a.cleared=[plan.path[1]]; a.plan=plan.path.slice(2); }
   if(a.final==='haifa' && r()<0.4) a.forget=true;
   a.x=a.sx; a.y=a.sy; a.hdg=Math.atan2(E.y-a.sy,E.x-a.sx); a.say=this.spoken(a);
+  if(!this.spawnClear(a)) return null;
   this.ac.push(a); this.stats.spawned++; this.stats.ifr=(this.stats.ifr||0)+1; this.call(a,'entry'); this.emit('newac',{ac:a}); return a;
 };
 // training flight: takes off from Herzliya or Megiddo, asks to start work in a training area, works there, then returns
@@ -933,6 +939,7 @@ Engine.prototype.spawnHaifaDep=function(){
   if(!this.depOk('חיפה')) return null;
   var de=ends[Math.floor(r()*ends.length)], p=g.path(bg,de,false), a=this.makeAc(false,{entry:bg,dest:de,path:p}), nw=this.newAirline(); a.depFrom='חיפה'; this.depMark(a);
   a.airline=nw.al.c; a.airSay=nw.al.say; a.flt=nw.cs.slice(3); a.cs=nw.cs; a.letters=null; a.say=this.spoken(a); a.ifrDep=true; a.ifrTo='נתב"ג'; a.destAsked=true;
+  if(!this.spawnClear(a,180,4)) return null;
   this.ac.push(a); this.stats.spawned++; this.stats.ifrDep=(this.stats.ifrDep||0)+1; this.call(a,'entry'); this.emit('newac',{ac:a}); return a;
 };
 Engine.prototype.spawnTrain=function(){
@@ -1002,9 +1009,9 @@ Engine.prototype.jumpStep=function(a,dt){
   var top=a.climbHold!=null?a.climbHold:(a.climbOk?DZ_ALT:1500), rate=(a.phase==='jumpers'||a.phase==='land'?2500:1800)/60*dt;
   if(a.phase==='jumpers'||a.phase==='land') top=0;
   if(a.alt<top) a.alt=Math.min(top,a.alt+rate); else if(a.alt>top) a.alt=Math.max(top,a.alt-rate);
-  if(a.phase==='climb' && !a.received && a.awaiting && me.t-me.lastRadioT>50 && me.radioFree() && !a.reAsk){ a.reAsk=true; me.radio(a,a.say+', מבקש אישור טיפוס ל-11','call',{jump:true}); }
+  if(a.phase==='climb' && !a.received && a.awaiting && me.t-me.lastRadioT>50 && me.radioFree() && !a.reAsk && !(a.standbyT!=null && me.t-a.standbyT<50)){ a.reAsk=true; me.radio(a,a.say+', מבקש אישור טיפוס ל-11','call',{jump:true}); }
   if(a.phase==='climb' && a.alt>=DZ_ALT-150 && me.radioFree()){ a.phase='two'; a.awaiting=!a.dropOk; a.twoT=me.t; if(a.dropOk) a.dropT=Math.max(a.dropT||0,me.t+35); me.radio(a,a.say+', '+(r()<0.5?'שתי דקות להצנחה':'11 אלף מעל הבונים, שתי דקות להצנחה'),'call',{jump:true,request:true}); }
-  if((a.phase==='two'||a.phase==='hold') && !a.dropOk && me.t-(a.twoT||me.t)>55 && me.radioFree()){ a.twoT=me.t; a.awaiting=true; me.radio(a,a.say+', '+(a.phase==='hold'?'עדיין ממתין, מבקש אישור הצנחה':'מבקש אישור הצנחה'),'call',{jump:true,request:true}); }
+  if((a.phase==='two'||a.phase==='hold') && !a.dropOk && me.t-Math.max(a.twoT||me.t,a.standbyT||0)>55 && me.radioFree()){ a.twoT=me.t; a.awaiting=true; me.radio(a,a.say+', '+(a.phase==='hold'?'עדיין ממתין, מבקש אישור הצנחה':'מבקש אישור הצנחה'),'call',{jump:true,request:true}); }
   if(a.dropOk && a.phase!=='jumpers' && a.phase!=='land' && a.alt>=DZ_ALT-300 && me.t>=a.dropT && me.radioFree()){ a.phase='jumpers'; a.jumpUntil=me.t+220+r()*60; a.awaiting=false; me.stats.drops=(me.stats.drops||0)+1; me.radio(a,a.say+', צנחנים באוויר','report',{jump:true}); a.dropAt=me.t; }
   if(a.phase==='jumpers' && !a.oneMin && me.t>=a.jumpUntil-60 && me.radioFree()){ a.oneMin=true; me.radio(a,a.say+', דקה לנחיתה, אחרון הצנחנים על הקרקע בעוד כדקה','report',{jump:true}); }
   if(a.phase==='jumpers' && me.t>=a.jumpUntil){ a.phase='land'; a.state='gone'; me.emit('gone',{ac:a}); }
@@ -1021,6 +1028,8 @@ Engine.prototype.jumpApply=function(a,act,fb){
   if(act.drop==='hold'){ did=true;
     if(a.phase==='jumpers'){ fb.ok=false; fb.kind='drop'; fb.msgs.push('הצנחנים כבר באוויר, אי אפשר לעצור. מזיזים את ה-IFR.'); fb.reply='הצנחנים כבר באוויר'; return fb; }
     a.dropOk=false; a.phase=a.alt>=DZ_ALT-500?'hold':a.phase; a.twoT=this.t; a.awaiting=false; this.stats.dropHold=(this.stats.dropHold||0)+1; parts.push(this.rand()<0.5?'ממתין עם ההצנחה':'קיבלתי, לא מצניח'); }
+  if(act.passInfo){ did=true; a.trafficTold=this.t; parts.push(act.passInfo==='below'?'יש לי את התנועה מתחתיי':'יש לי את התנועה מעליי'); }
+  if(act.alt==null && act.maxAlt!=null){ act.alt=act.maxAlt; }
   if(act.alt!=null){ did=true; if(act.alt>=10000||act.alt===11){ a.climbOk=true; a.climbHold=null; parts.push('מטפס 11'); } else { a.climbHold=act.alt; a.climbOk=true; parts.push('שומר '+fmtAlt(act.alt)); } }
   else if(act.altVerb==='climb' || act.contClimb || (!did && act.approve===true)){ did=true; a.climbOk=true; a.climbHold=null; parts.push(act.contClimb==='cont'?'ממשיך לטפס ל-11':'מטפס 11'); }
   if(act.qnh){ did=true; a.qnh=act.qnh; parts.push('לחץ '+qnhSay(act.qnh)); }
@@ -1120,10 +1129,14 @@ Engine.prototype.intentSay=function(a){ var g=this.g, nm=function(i){ return g.P
 Engine.prototype.apply=function(act){ var fb=this.apply0(act); if(fb && fb.ac && fb.kind!=='sayagain'){ if(fb.ok) this.adOk++; else this.adBad++; } return fb; };
 Engine.prototype.apply0=function(act){
   var g=this.g, a=act.ac, me=this, fb={ok:true,msgs:[],kind:null,ac:a,reply:null,ackParts:[]};
+  if(a && act.dzInfo) a.dzTold=this.t;
   if(act.whoCalled){ fb.kind='sayagain'; var lc=this.lastCall;
     if(lc && lc.a && lc.a.state==='fly' && !lc.a.handed && this.t-lc.t<180){ fb.ac=lc.a; fb.reply=lc.text; }
     else { fb.ok=false; fb.msgs.push('אף אחד לא קרא לך לאחרונה.'); }
     return fb; }
+  if(act.standby){ var sa=a||(this.lastCall&&this.t-this.lastCall.t<120?this.lastCall.a:null); fb.kind='sayagain';
+    if(!sa){ fb.ok=false; fb.msgs.push('לא ברור למי "המתן".'); return fb; }
+    fb.ac=sa; sa.standbyT=this.t; fb.reply=/מיד|רגע|שני/.test(act.sbWord||'')?null:(this.rand()<0.5?'ממתין':sa.say+' ממתין'); return fb; }
   if(act.sayAgain && a){ fb.kind='sayagain'; fb.reply=a.lastTx||a.lastSaid||'לא אמרתי כלום'; return fb; }
   if(!a){ fb.ok=false; fb.kind='nocs'; fb.msgs.push(act.unknownCs?'אות הקריאה '+act.unknownCs+' לא נמצא במרחב.':'לא זוהה אות קריאה. התחל את השידור באות הקריאה.'); return fb; }
   var did=false;
@@ -1547,6 +1560,10 @@ Engine.prototype.step=function(dt){
     var dd=Math.hypot(a.x-ob.x,a.y-ob.y)/NM; if(me.t-v.t>v.wait && dd<v.dist && me.radioFree()){ a.visReq=null; me.radio(a,a.say+', קשר עין עם '+(me.rand()<0.5?'התנועה':ob.cs),'report',{visual:true,other:ob.id}); } });
   // drop zone: nobody inside the cylinder while jumpers are in the air
   var jp=this.ac.filter(function(a){ return a.jump && a.state!=='gone' && a.phase==='jumpers'; })[0];
+  var jAny=this.ac.filter(function(x){ return x.jump && x.state==='fly'; })[0];
+  if(jAny){ this.live().forEach(function(x){ if(x.jump||x.state!=='fly'||x.handed||!x.received&&x.rules!=='ifr') return; var dd=Math.hypot(x.x-DZ.x,x.y-DZ.y)/NM;
+      if(dd<4 && x.dzTold==null && !x.dzWarn){ x.dzWarn=true; me.stats.dzInfoMiss=(me.stats.dzInfoMiss||0)+1; me.pts(-2); me.emit('dzinfo',{ac:x,j:jAny,who:'pass'}); }
+      if(dd<3 && x.rules==='ifr' && jAny.phase!=='jumpers' && jAny.trafficTold==null && !jAny['tw'+x.id]){ jAny['tw'+x.id]=true; me.stats.dzInfoMiss=(me.stats.dzInfoMiss||0)+1; me.pts(-1); me.emit('dzinfo',{ac:jAny,other:x,who:'jumper'}); } }); }
   if(jp){ this.live().forEach(function(x){ if(x.jump||x.state!=='fly') return; var din=Math.hypot(x.x-DZ.x,x.y-DZ.y)/NM; if(din<DZ.r && x.alt<DZ_ALT+300 && x.dzHit!==jp.id+':'+jp.dropAt){ x.dzHit=jp.id+':'+jp.dropAt; me.stats.dz=(me.stats.dz||0)+1; me.pts(-10); me.emit('dzconf',{ac:x,j:jp}); } }); }
   // separation
   var live=this.live();
@@ -1673,6 +1690,10 @@ function localInterpret(text,g,live,ctx){
   text=cleanTx(text);
   // "מי קרא לפלוטו": I missed the last call, whoever made it calls again
   if(/(^|\s)מי\s*(קרא|קורא|קראה|קרה|קורה|קרע)(\s|$)/.test(text) && !/(אמור|תגיד)\s*(שנית|שוב)/.test(text)) return {ac:null,points:[],alt:null,handoff:false,approve:null,question:null,freq:null,legAlts:null,whoCalled:true};
+  // "<אות קריאה> המתן" / "מיד" / "רגע": wait, I will come back to you
+  var sbRe=/(^|[\s,])(המתן|תמתין|חכה|תחכה|מיד|רגע|שנייה|שניה|סטנד ביי|סטנדביי|standby|stand by)(?=[\s,.!]|$)/i;
+  if(sbRe.test(text) && !/הצנח|הצלח|מכ"?מ|רשאי|עם\s/.test(text)){ var rest=String(text).replace(sbRe,' ').replace(/\s+/g,' ').trim(), sb=rest?localInterpret(rest,g,live,ctx):{points:[]};
+    if(!sb.points.length && sb.alt==null && !sb.freq && !sb.question){ var ac1=sb.ac||(ctx&&ctx.ac)||null; return {ac:ac1,unknownCs:ac1?null:sb.unknownCs,points:[],alt:null,handoff:false,approve:null,question:null,freq:null,legAlts:null,standby:true,sbWord:(text.match(sbRe)||[])[2]}; } }
   // "<אות קריאה> אמור שנית": that aircraft repeats what it last said to me
   var saRe=/(אמור|אמר|תגיד|תאמר|תחזור|חזור)\s*(שנית|שוב|שנייה|על זה|על מה שאמרת)/;
   if(saRe.test(text)){ var sa=localInterpret(String(text).replace(saRe,' ').replace(/\s+/g,' ').trim()||'x',g,live,ctx), ac0=sa.ac||(ctx&&ctx.ac)||null;
@@ -1706,9 +1727,12 @@ function localInterpret(text,g,live,ctx){
   if(/חזור\s*(ל|אל)?\s*(ה)?(נתיב|מסלול|ציר)|הצטרף\s*(ל|מחדש ל)?\s*(ה)?(נתיב|מסלול)|חזרה לנתיב|על הנתיב/.test(text)){ pre.rejoin=true; text=text.replace(/חזור\s*(ל|אל)?\s*(ה)?(נתיב|מסלול|ציר)|הצטרף\s*(ל|מחדש ל)?\s*(ה)?(נתיב|מסלול)|חזרה לנתיב|על הנתיב/,' '); }
   if(/ישירות|דיירקט|direct/i.test(text)){ pre.direct=true; text=text.replace(/ישירות\s*(ל|אל)?|דיירקט|direct/ig,' '); }
   // parachuting at Habonim: approve or hold the drop
+  text=String(text).replace(/אין\s*אישור\s*(ל)?(ה)?(הצלחה|הצנחה|צניחה|הצנחות|להצניח)/g,'אין להצניח').replace(/(המתן|עכב|עצור)\s*(עם)?\s*(ה)?(הצלחה)/g,'$1 עם ההצנחה');
+  // traffic info to the jump aircraft: "מעביר כבד מתחתיך" (not a handoff)
+  var pinf=String(text).match(/מעביר\s*(לך)?\s*(כבד|תנועה|מטוס|נוסעים|IFR|איי אף אר|כלי)?\s*(מתחתיך|מתחתך|מתחת|מעליך|מעלך|מעל)(\s*אליך|\s*לך)?/); if(pinf){ pre.passInfo=/מתח/.test(pinf[3])?'below':'above'; text=String(text).replace(pinf[0],' '); }
   if(/אל תצניח|לא להצניח|אין להצניח|עכב\s*(את)?\s*ה?הצנח|המתן\s*(עם)?\s*ה?הצנח|עצור\s*(את)?\s*ה?הצנח|הפסק\s*(את)?\s*ה?הצנח|שלילי\s*(ל)?הצנח|הצנחה מעוכבת|הצנחות מעוכבות/.test(text)){ pre.drop='hold'; text=text.replace(/אל תצניח|לא להצניח|אין להצניח|(עכב|המתן|עצור|הפסק|שלילי)\s*(את|עם|ל)?\s*ה?הצנח(ה|ות)?|הצנח(ה|ות) מעוכב(ת|ות)/g,' '); }
   else if(/רשאי[ת]?\s*(ל)?הצניח|מאשר\s*(את)?\s*ה?הצנח|אשר\s*הצנח|הצנחה מאושרת|רשאי להתחיל הצנח|תצניח/.test(text)){ pre.drop='ok'; text=text.replace(/רשאי[ת]?\s*(ל)?הצניח|מאשר\s*(את)?\s*ה?הצנח(ה|ות)?|אשר\s*הצנח(ה|ות)?|הצנחה מאושרת|רשאי להתחיל הצנח(ה|ות)?|תצניח/g,' '); }
-  if(!pre.drop && /הבונים|צנחנים|הצנחות|הצנחה|מצניח/.test(text) && /פעיל|באוויר|שים לב|מצניח|הצנחות|צנחנים/.test(text)){ pre.dzInfo=true; text=text.replace(/(שים לב,?)?\s*(גליל ה?הצנחה|אזור ה?הצנחה|הבונים|מנחת הבונים)\s*(פעיל|באוויר)?|צנחנים באוויר|מצניח באוויר/g,' '); }
+  if(!pre.drop && /הבונים|צנחנים|הצנחות|הצנחה|מצניח/.test(text) && /פעיל|באוויר|שים לב|מצניח|הצנחות|צנחנים|בשימוש|תדע|לידיעתך|עובד|פעילים/.test(text)){ pre.dzInfo=true; text=text.replace(/(שים לב,?|תדע,?|לידיעתך,?|תכיר,?)?\s*(ש)?(גליל ה?הצנחה|אזור ה?הצנחה|הבונים|מנחת הבונים)\s*(פעיל|פעילים|באוויר|בשימוש|עובד)?|צנחנים באוויר|מצניח באוויר/g,' '); }
   // training aircraft at work: stay on one side, altitude when crossing between areas
   var msd=text.match(/(הישאר|תישאר|נשאר|רק|עבוד|תעבוד)\s*(ב|באזור|באזורי|בצד|בצד ה|באזורים)?\s*(ה)?(מערבי(ים)?|מערב|מזרחי(ים)?|מזרח)/); if(msd){ pre.side=/מערב/.test(msd[4])?'מערב':'מזרח'; text=text.replace(msd[0],' '); }
   var mcr=text.match(/(בחצי[י]?ה|במעבר|כשאתה חוצה|בחציית)\s*(בין\s*(ה)?אזורים|בין האזורים|של הנתיב|הנתיב|נתיב)?\s*(הנמך|רד|תנמיך|לגובה)?\s*(ל|ל-|לגובה)?\s*(\d{3,4})/); if(mcr){ pre.crossAlt=+mcr[6]; text=text.replace(mcr[0],' '); }
@@ -1738,10 +1762,10 @@ function localInterpret(text,g,live,ctx){
     if(nums.some(function(x){ var d=dupless(x.replace(/[.,]0*$/,'')); return d.length>=2 && d===want; })) act.freq=String(FREQ[unitIn]); }
   if(act.freq && (/עבור|תעבור|להתראות|להשמע|להישמע|תדר/.test(n) || unitIn)) act.handoff=true;
   act.unit=unitIn;
-  ['contClimb','ident','radar','vmc','cancel','cancelTime','areaOk','halfHour','hdg','offset','rejoin','direct','drop','dzInfo','side','crossAlt','areaInfo','remind','keep'].forEach(function(k){ if(pre[k]!=null && pre[k]!==false) act[k]=pre[k]; });
+  ['contClimb','ident','radar','vmc','cancel','cancelTime','areaOk','halfHour','hdg','offset','rejoin','direct','drop','dzInfo','passInfo','side','crossAlt','areaInfo','remind','keep'].forEach(function(k){ if(pre[k]!=null && pre[k]!==false) act[k]=pre[k]; });
   if(act.areaOk || (act.halfHour && tx.alt!=null)){ act.maxAlt=tx.alt; act.alt=null; act.points=[]; }
   else if(pre.maxWord && tx.alt!=null){ act.maxAlt=tx.alt; act.alt=null; }
-  if(act.radar||act.cancel||act.ident||act.vmc||act.hdg!=null||act.offset||act.drop||act.remind){ act.handoff=false; act.freq=null; }
+  if(act.radar||act.cancel||act.ident||act.vmc||act.hdg!=null||act.offset||act.drop||act.remind||act.passInfo){ act.handoff=false; act.freq=null; act.unit=null; }
   if(!act.ac && ctx && ctx.ac && live.indexOf(ctx.ac)>=0 && !/(^| )(מתאמ|תתאמ|תאמ|לתאמ|תיאומ)( |$)/.test(n)){ act.ac=ctx.ac; act.ctxAc=true; act.unknownCs=null; }
   var tm=n.match(/(^| )(נגדית|מתכנסת|חוצה|נגדי|מתכנס)( |$)/);
   if(tm){ var visRe=/(ת?עדכן|ת?דווח|ודווח|ועדכן)\s*(כשיש\s*|על\s*)?קשר\s*עין/; var rep=visRe.test(text); if(rep) text=String(text).replace(visRe,' '); var ty=tm[2].replace(/^נגדי$/,'נגדית').replace(/^מתכנס$/,'מתכנסת'), other=null, ki=String(text).search(/קורא[תה]?/);
@@ -1801,7 +1825,7 @@ var SVGNS='http://www.w3.org/2000/svg';
 function el(tag,attrs,parent){ var e=document.createElementNS(SVGNS,tag); for(var k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
 function lsGet(k,d){ try{ var v=localStorage.getItem(k); return v==null?d:v; }catch(e){ return d; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-var VERSION='גרסה 4.18 · 14.12';
+var VERSION='גרסה 4.19 · 14.12';
 if(/netlify\.app$/.test(location.hostname)) document.body.classList.add('netlify');
 DATA_AREAS=DATA.areas||[];
 var g=new Graph(buildNet(DATA)), eng=null, mode='home', diff=lsGet('cvfr_diff','medium'), running=false, paused=false;
@@ -2124,7 +2148,7 @@ function handleTx(text){
   text=cleanTx(text);
   showHeard(text,'שמעתי');
   var live=eng.live(), local=localInterpret(text,g,live,convCtx());
-  if(!useAI() || local.sayAgain || local.whoCalled){ finishTx(text,local,null); return; }
+  if(!useAI() || local.sayAgain || local.whoCalled || local.standby){ finishTx(text,local,null); return; }
   setPtt(false,'מעבד...');
   brain(text).then(function(j){
     var a=live.filter(function(x){ return x.cs===j.callsign; })[0]||local.ac||null;
@@ -2230,6 +2254,7 @@ function drain(){
     if(o.type==='coordneed') coach('hint',o.ac.cs+' מתקרב ליציאה. תאם אותו:','מתאם, תתאם לי את '+o.ac.cs+' ל'+eng.coordWith(o.ac));
     if(o.type==='ident'){ beep(980,0.05,0.03); }
     if(o.type==='precoord'){ log('coord','מתאם: '+o.text); toast('coord','מתאם: '+o.text,null,9000); beep(520,0.06,0.03); Rec.coord(eng.t,o.text); }
+    if(o.type==='dzinfo'){ var m0=o.who==='jumper'?'לא עדכנת את CSX על '+o.other.cs+' שעובר לידו ("CSX, אין אישור הצנחה, מעביר כבד מתחתיך")':'לא עדכנת את '+o.ac.cs+' שהבונים פעיל ("'+o.ac.cs+', הבונים פעיל")'; log('alarm',m0); toast('warn',m0); }
     if(o.type==='dzconf'){ log('alarm',o.ac.cs+' נכנס לגליל ההצנחה כשצנחנים באוויר'); toast('bad',o.ac.cs+' בגליל ההצנחה של הבונים כשצנחנים באוויר'); beep(330,0.25,0.06);
       if(mode==='guided') freeze('כניסה לגליל ההצנחה',null,[o.ac.cs+' נכנס לגליל ההצנחה של הבונים בזמן שהצנחנים באוויר.','לפני שמאשרים הצנחה בודקים אם יש IFR ב-J15 שיגיע לגליל. אם כבר אישרת, או שהצנחנים כבר באוויר, מזיזים את ה-IFR: כיוון, או מימין לנתיב.'],o.ac.cs+' טוס 330'); }
     if(o.type==='haifamiss'){ log('alarm',o.ac.cs+' הגיע ל-GALIM בלי לעבור ל-CVFR'); toast('bad',o.ac.cs+' הגיע ל-GALIM עדיין ב-IFR. היה צריך להזכיר לו לעבור ל-CVFR.'); }
@@ -3877,6 +3902,7 @@ var Deb=(function(){
     if(o.type==='uncleared') add(t,2,'unclr',o.ac.cs+' עבר את '+o.nodeName+' בלי אישור המשך.',{ids:[o.ac.id],fix:'ענה לקריאה מיד ותן לפחות שתי נקודות קדימה, כך שהאישור לא נגמר לו.'});
     if(o.type==='missed') add(t,2,'miss',o.ac.cs+' יצא מהגזרה בלי העברה.',{ids:[o.ac.id],fix:'כשהוא מדווח שהוא יוצא: "'+o.ac.cs+' <יחידה> <תדר>, להישמע".'});
     if(o.type==='bustleft') add(t,2,'bustleft',o.ac.cs+' יצא כשהוא בגובה שגוי ('+(o.kind==='readback'?'קרא חזרה גובה לא נכון':'סטה מהגובה')+') ולא תוקן.',{ids:[o.ac.id],fix:'הקשב לקריאה החוזרת. אם הגובה לא תואם, תקן מיד.'});
+    if(o.type==='dzinfo') add(t,2,'dz',o.who==='jumper'?'CSX לא קיבל עדכון על '+o.other.cs+' שעבר לידו.':o.ac.cs+' עבר ליד הבונים בלי שעודכן שהבונים פעיל.',{ids:[o.ac.id],fix:o.who==='jumper'?'"CSX, אין אישור הצנחה, מעביר כבד מתחתיך", או "CSX שמור מרבי 4, מעביר כבד מעליך".':'"'+o.ac.cs+', הבונים פעיל". כל כלי שעובר ליד הבונים כשהוא פעיל, גם CVFR.'});
     if(o.type==='dzconf') add(t,3,'dz',o.ac.cs+' נכנס לגליל ההצנחה של הבונים כשהצנחנים באוויר.',{ids:[o.ac.id],fix:'לפני "רשאי להצניח" בודקים אם יש IFR ב-J15 שיגיע לגליל. אם כן: "CSX המתן עם ההצנחה", או להזיז את ה-IFR: "'+o.ac.cs+' טוס 330" / "טוס מימין לנתיב 3 מייל".'});
     if(o.type==='haifamiss') add(t,3,'haifa',o.ac.cs+' הגיע ל-GALIM עדיין ב-IFR.',{ids:[o.ac.id],fix:'"'+o.ac.cs+', להזכירך, לנחיתה בחיפה צריך לעבור ל-CVFR". מבטלים ב-ATLIT או לפני, לכל המאוחר GALIM.'});
     if(o.type==='remindlate') add(t,1.5,'haifa',o.ac.cs+' עבר את ATLIT בלי לבקש לעבור ל-CVFR, ולא הזכרת לו.',{ids:[o.ac.id],fix:'"'+o.ac.cs+', להזכירך, לנחיתה בחיפה צריך לעבור ל-CVFR".'});
