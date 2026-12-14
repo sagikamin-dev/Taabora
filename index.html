@@ -548,8 +548,8 @@ function skel(s){ return s.replace(/[ויאהע ]/g,''); }
 // ---------- Graph ----------
 // CVFR points and routes plus the IFR airways in one network. IFR points come after the CVFR ones (L:'ifr'),
 // IFR edges carry an altitude band (lo..hi) instead of one altitude per direction.
-var IFR_ALIAS={GALIM:['גלים','גאלים'],ATLIT:['עתלית','אטליט'],RAPIV:['רפיב','ראפיב'],NAT:['נתניה','נאט','נט','natanya','netanya'],ZACCI:['זאצי','זאקי','זצי','זאצ\'י','זקי','זאקצי'],MEGID:['מגיד','מגייד'],
-  GIMIK:['גימיק','גמיק'],BARZI:['ברזי','בארזי'],ROP:['רופ','ראש פינה וור'],KANER:['קנר','קאנר'],MESIL:['מסיל','מסייל'],BGN:['בן גוריון','בגן'],ADLOD:['אדלוד','אדלוט','עד לוד','אד לוד','עדלוד']};
+var IFR_ALIAS={GALIM:['גלים','גאלים','גלם'],ATLIT:['עתלית','אטליט','אתלית','עטלית','אטלית','עתליט'],RAPIV:['רפיב','ראפיב','רפיו','ראפיו','רפיף','ראפיף','רפייב'],NAT:['נתניה','נאט','נט','natanya','netanya','נאת'],ZACCI:['זאצי','זאקי','זצי','זאצ\'י','זקי','זאקצי','זצ׳י','זאצ׳י','זאקצ\'י'],MEGID:['מגיד','מגייד','מגד','מג\'יד','מגיט','מגייט'],
+  GIMIK:['גימיק','גמיק','גימק','גימיג','ג\'ימיק','גמיג'],BARZI:['ברזי','בארזי','ברזיי','בארזיי','בורזי'],ROP:['רופ','ראש פינה וור','רוף','ראופ'],KANER:['קנר','קאנר','כנר','כאנר','קנאר','קיינר','כנער','קנער','קאנאר'],MESIL:['מסיל','מסייל','מסל','מזיל','מאסיל'],BGN:['בן גוריון','בגן','בן גריון'],ADLOD:['אדלוד','אדלוט','עד לוד','אד לוד','עדלוד']};
 function buildNet(D){
   var P=D.P.slice(), E=D.E.slice(), off=P.length;
   if(D.ifr){ D.ifr.P.forEach(function(p){ P.push({n:p.n,x:p.x,y:p.y,k:p.k,L:'ifr'}); });
@@ -1069,7 +1069,7 @@ Engine.prototype.trainStep=function(a,dt){
   if(a.phase==='done' && (a.handed || me.t-a.rtbT>100)){ if(!a.handed){ me.stats.missed++; me.pts(-3); me.emit('missed',{ac:a}); } a.phase='rtb'; }
   if(!a.lastTrail||me.t-a.lastTrail>5){ a.lastTrail=me.t; a.trail.push([a.x,a.y]); if(a.trail.length>6) a.trail.shift(); }
 };
-Engine.prototype.radio=function(a,text,kind,extra){ if(a&&kind!=='readback') a.lastSaid=text; if(kind!=='readback') this.lastRadioT=this.t; var o={ac:a,text:text,kind:kind,node:kind==='call'?this.limit(a):null}; if(extra) for(var k in extra) o[k]=extra[k]; this.emit('radio',o); };
+Engine.prototype.radio=function(a,text,kind,extra){ if(a&&kind!=='readback') a.lastSaid=text; if(a) a.lastTx=text; if(a&&kind!=='readback') this.lastCall={a:a,text:text,t:this.t}; if(kind!=='readback') this.lastRadioT=this.t; var o={ac:a,text:text,kind:kind,node:kind==='call'?this.limit(a):null}; if(extra) for(var k in extra) o[k]=extra[k]; this.emit('radio',o); };
 Engine.prototype.altSay=function(a){ return fmtAlt(a.alt); };
 Engine.prototype.dcfg=function(){ return this.diff==='adapt'?DIFF[ADAPT_LV[this.alv]]:(DIFF[this.diff]||DIFF.medium); };
 Engine.prototype.radioFree=function(){ return this.t-(this.lastRadioT||-99)>=(this.dcfg().gap||RADIO_GAP) && !(this.busy&&this.busy()); };
@@ -1102,10 +1102,11 @@ Engine.prototype.call=function(a,why){
 // ----- controller instructions -----
 // act: {ac, points:[idx], alt, altVerb, handoff, approve, question, reply(optional, from AI)}
 Engine.prototype.adapt=function(){
-  if(this.t-this.adT<45) return; var conf=this.stats.conf-this.adConf, ok=this.adOk, bad=this.adBad, old=this.alv, n=this.live().length, d=this.dcfg();
+  if(this.t-this.adT<30) return; var conf=this.stats.conf-this.adConf, ok=this.adOk, bad=this.adBad, old=this.alv, n=this.live().length, d=this.dcfg();
   this.adT=this.t; this.adConf=this.stats.conf; this.adOk=0; this.adBad=0;
   if(conf>0 || bad>=3 || (bad>=2 && bad>=ok)) this.alv=Math.max(0,this.alv-1);
-  else if(bad===0 && ok>=(this.alv<2?2:3) && n>=Math.max(2,Math.round(d.min*0.6))) this.alv=Math.min(ADAPT_LV.length-1,this.alv+1);
+  else if(bad===0 && ok>=2 && n>=1) this.alv=Math.min(ADAPT_LV.length-1,this.alv+1);
+  if(this.alv>old) this.nextSpawn=Math.min(this.nextSpawn,this.t+6);
   if(this.alv!==old) this.emit('level',{up:this.alv>old,name:ADAPT_SAY[ADAPT_LV[this.alv]]});
 };
 // the pilot explains what he plans: the next points, where he leaves, and to whom
@@ -1116,9 +1117,14 @@ Engine.prototype.intentSay=function(a){ var g=this.g, nm=function(i){ return g.P
   var w=via.length>4?via.slice(0,4).map(nm).join(', ')+' ועוד':via.map(nm).join(', ');
   return (via.length?'אני מתכנן '+s+'דרך '+w+', ':'אני '+s)+(a.final==='haifa'?'לנחיתה בחיפה, בהמשך אבקש לעבור ל-CVFR':'ויוצא ב'+nm(last)+' ל'+u);
 };
-Engine.prototype.apply=function(act){ var fb=this.apply0(act); if(fb && fb.ac){ if(fb.ok) this.adOk++; else this.adBad++; } return fb; };
+Engine.prototype.apply=function(act){ var fb=this.apply0(act); if(fb && fb.ac && fb.kind!=='sayagain'){ if(fb.ok) this.adOk++; else this.adBad++; } return fb; };
 Engine.prototype.apply0=function(act){
   var g=this.g, a=act.ac, me=this, fb={ok:true,msgs:[],kind:null,ac:a,reply:null,ackParts:[]};
+  if(act.whoCalled){ fb.kind='sayagain'; var lc=this.lastCall;
+    if(lc && lc.a && lc.a.state==='fly' && !lc.a.handed && this.t-lc.t<180){ fb.ac=lc.a; fb.reply=lc.text; }
+    else { fb.ok=false; fb.msgs.push('אף אחד לא קרא לך לאחרונה.'); }
+    return fb; }
+  if(act.sayAgain && a){ fb.kind='sayagain'; fb.reply=a.lastTx||a.lastSaid||'לא אמרתי כלום'; return fb; }
   if(!a){ fb.ok=false; fb.kind='nocs'; fb.msgs.push(act.unknownCs?'אות הקריאה '+act.unknownCs+' לא נמצא במרחב.':'לא זוהה אות קריאה. התחל את השידור באות הקריאה.'); return fb; }
   var did=false;
   // coordination with the next unit, through the coordinator (not on the radio)
@@ -1476,11 +1482,11 @@ Engine.prototype.step=function(dt){
   if(this.t>=this.nextSpawn){
     var nAll=alive.length+this.pre.length, cap0=d.max+((d.max7&&this.rand()<d.max7)?1:0), wt=alive.filter(function(a){return a.awaiting && a.from==null && !a.train;}).length;
     // ramp: start with one or two, reach the level's numbers only after a few minutes (sooner on the harder levels)
-    var RAMP=d.ramp||420, fr=Math.min(1,this.t/RAMP), cap=Math.max(2,Math.round(2+(cap0-2)*fr)), mn=Math.max(1,Math.round(1+(d.min-1)*fr));
+    var ad=this.diff==='adapt', RAMP=ad?150:(d.ramp||420), fr=Math.min(1,this.t/RAMP), cap=Math.max(2,Math.round(2+(cap0-2)*fr)), mn=Math.max(1,Math.round(1+(d.min-1)*fr));
     // the first minutes on the hard levels: a new aircraft only once everyone already here has been taken in, at most three
-    var settle=d.settle||0, calm=this.t<settle, anyAw=alive.some(function(a){ return a.awaiting && !a.handed; });
+    var settle=ad?0:(d.settle||0), calm=this.t<settle, anyAw=alive.some(function(a){ return a.awaiting && !a.handed; });
     if(calm){ cap=Math.min(cap,3); mn=1; }
-    if(nAll<cap && this.radioFree() && (calm? (nAll<1 || (!anyAw && !wt)) : (nAll<mn || !wt))){ this.spawn(); var n2=nAll+1; this.nextSpawn=this.t+(n2<mn? 28+this.rand()*16 : d.spawn[0]+this.rand()*(d.spawn[1]-d.spawn[0])); }
+    if(nAll<cap && this.radioFree() && (calm? (nAll<1 || (!anyAw && !wt)) : (nAll<mn || !wt))){ this.spawn(); var n2=nAll+1; this.nextSpawn=this.t+(n2<mn? (ad?14+this.rand()*10:28+this.rand()*16) : d.spawn[0]+this.rand()*(d.spawn[1]-d.spawn[0])); }
     else this.nextSpawn=this.t+(nAll<mn?6:15);
   }
 
@@ -1665,6 +1671,12 @@ function cleanTx(t){
 }
 function localInterpret(text,g,live,ctx){
   text=cleanTx(text);
+  // "מי קרא לפלוטו": I missed the last call, whoever made it calls again
+  if(/(^|\s)מי\s*(קרא|קורא|קראה|קרה|קורה|קרע)(\s|$)/.test(text) && !/(אמור|תגיד)\s*(שנית|שוב)/.test(text)) return {ac:null,points:[],alt:null,handoff:false,approve:null,question:null,freq:null,legAlts:null,whoCalled:true};
+  // "<אות קריאה> אמור שנית": that aircraft repeats what it last said to me
+  var saRe=/(אמור|אמר|תגיד|תאמר|תחזור|חזור)\s*(שנית|שוב|שנייה|על זה|על מה שאמרת)/;
+  if(saRe.test(text)){ var sa=localInterpret(String(text).replace(saRe,' ').replace(/\s+/g,' ').trim()||'x',g,live,ctx), ac0=sa.ac||(ctx&&ctx.ac)||null;
+    return {ac:ac0,unknownCs:ac0?null:sa.unknownCs,points:[],alt:null,handoff:false,approve:null,question:null,freq:null,legAlts:null,sayAgain:true}; }
   var qnh=null, sq=null, pre={}, T0=String(text);
   // airline callsign ("אייר חיפה 118", "HFA118"): matched first so the flight number is not taken for a frequency
   var alc=null; text=String(text).replace(/(אייר[\s-]?חיפה|ישרא[י]?יר|ישר אייר|hfa|isr)\s*-?\s*(\d{2,4})/i,function(m,w,nr){ var c=/חיפה|hfa/i.test(w)?'HFA':'ISR'; alc=live.filter(function(a){ return a.airline===c && a.flt===nr; })[0]||live.filter(function(a){ return a.flt===nr; })[0]||null;
@@ -1789,7 +1801,7 @@ var SVGNS='http://www.w3.org/2000/svg';
 function el(tag,attrs,parent){ var e=document.createElementNS(SVGNS,tag); for(var k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
 function lsGet(k,d){ try{ var v=localStorage.getItem(k); return v==null?d:v; }catch(e){ return d; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-var VERSION='גרסה 4.17 · 14.12';
+var VERSION='גרסה 4.18 · 14.12';
 if(/netlify\.app$/.test(location.hostname)) document.body.classList.add('netlify');
 DATA_AREAS=DATA.areas||[];
 var g=new Graph(buildNet(DATA)), eng=null, mode='home', diff=lsGet('cvfr_diff','medium'), running=false, paused=false;
@@ -2112,7 +2124,7 @@ function handleTx(text){
   text=cleanTx(text);
   showHeard(text,'שמעתי');
   var live=eng.live(), local=localInterpret(text,g,live,convCtx());
-  if(!useAI()){ finishTx(text,local,null); return; }
+  if(!useAI() || local.sayAgain || local.whoCalled){ finishTx(text,local,null); return; }
   setPtt(false,'מעבד...');
   brain(text).then(function(j){
     var a=live.filter(function(x){ return x.cs===j.callsign; })[0]||local.ac||null;
@@ -2140,7 +2152,7 @@ function finishTx(text,act,aiReply){
   if(fb.ac && eng){ convAc=fb.ac; convT=eng.t; }
   var reply=fb.reply;
   if(aiReply && fb.kind!=='badpath' && fb.kind!=='nocs' && fb.kind!=='nofreq' && fb.kind!=='query' && !fb.newDest && !act.legAlts){ reply=aiReply; if(fb.bustAlt!=null && act.alt!=null) reply=reply.split(String(act.alt)).join(String(fb.bustAlt)); }
-  if(fb.ac && reply) enqueue({ac:fb.ac,text:reply,kind:'readback'},true);
+  if(fb.ac && reply){ if(fb.kind!=='sayagain') fb.ac.lastTx=reply; enqueue({ac:fb.ac,text:reply,kind:'readback'},true); }
   if(!fb.ok && (fb.kind==='nocs'||fb.kind==='empty'||fb.kind==='badpath')) toast('bad',fb.msgs.join(' '));
   if(mode==='guided' && !fb.ok){ freeze('השידור לא היה מדויק',text,fb.msgs||[],tx&&tx.ideal); drain(); doneTx(); return; }
   if(mode==='guided'){
@@ -2269,7 +2281,8 @@ var acEls={}, selId=null;
 var CIVP='M0,-10 L1.6,-6 L1.6,-2 L9,2.5 L9,4.5 L1.6,2.5 L1.6,6 L4,8.5 L4,10 L0,9 L-4,10 L-4,8.5 L-1.6,6 L-1.6,2.5 L-9,4.5 L-9,2.5 L-1.6,-2 L-1.6,-6 Z';
 // light aircraft (CVFR, military, training): straight thin wing, slim body. IFR keeps the airliner
 var LIGHTP='M0,-8 L0.9,-6.2 L0.9,-3.4 L8.5,-3 L8.5,-1.2 L0.9,-0.9 L0.7,5 L3.4,5.6 L3.4,7 L0,6.6 L-3.4,7 L-3.4,5.6 L-0.7,5 L-0.9,-0.9 L-8.5,-1.2 L-8.5,-3 L-0.9,-3.4 L-0.9,-6.2 Z';
-function selectAc(id,keep){ selId=id; var a=eng&&eng.ac.filter(function(x){return x.id===id;})[0]; if(a&&!keep&&a.hasSq) a.sqSeen=true; if(a&&!keep&&CFG.typing){ $('typed').value=a.cs+' '; } }
+var selT=0;
+function selectAc(id,keep){ selId=id; selT=performance.now(); var a=eng&&eng.ac.filter(function(x){return x.id===id;})[0]; if(a&&!keep&&a.hasSq) a.sqSeen=true; if(a&&!keep&&CFG.typing){ $('typed').value=a.cs+' '; } }
 function clearAc(){ Object.keys(acEls).forEach(function(id){ acEls[id].g.remove(); }); acEls={}; }
 function routeOf(e,a){ var gg=e.g, pts=[];
   if(a.train){ if(a.needRoute && a.wpts && a.wpts.length) pts=a.wpts.slice(); }
@@ -2280,7 +2293,7 @@ function viewOf(a){
   var tg=eng.target(a);
   return {id:a.id,cs:a.cs,x:a.x,y:a.y,hdg:a.hdg||0,mil:a.mil,gone:a.state==='gone',dim:a.state==='leaving'||a.handed,trail:a.trail,aw:a.awaiting&&a.state==='fly'&&!a.handed,
     alt:a.alt,arrow:tg>a.alt+30?'↑':(tg<a.alt-30?'↓':''),spd:a.speed,bad:bad,warn:warn,coord:!!a.coord,need:mode==='guided'&&a.coordNeed&&!a.coord&&!a.handed,
-    rt:(selId===a.id)?routeOf(eng,a):null, dest:(selId===a.id&&a.destAsked&&!a.train&&!a.jump)?eng.destName(a):null,
+    rt:(selId===a.id && performance.now()-selT<4000)?routeOf(eng,a):null, dest:(selId===a.id&&a.destAsked&&!a.train&&!a.jump)?eng.destName(a):null,
     ifr:a.rules==='ifr', train:!!a.train, dl:(a.destAsked&&!a.train&&!a.jump&&!a.handed)?eng.destName(a):null, zt:eng.sqShown(a)||(a.rules==='ifr'&&a.hasSq&&a.needId&&!a.received?a.sq:null), ident:a.identT!=null&&eng.t-a.identT<8};
 }
 function drawList(vs,sel){
