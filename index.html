@@ -369,6 +369,7 @@ body:not(.adv) .adv-only{display:none}
 .fcard .fa{font-size:30px;font-weight:700;color:var(--good);font-family:ui-monospace,monospace}
 .fcard small{color:var(--mute);font-size:12px}
 .fcard.on{border-color:rgba(61,220,132,.45)}
+.hi-area.tma{fill:rgba(120,170,255,.10);stroke:#9fd0ff;stroke-dasharray:6 4}
 </style>
 </head>
 <body>
@@ -1982,7 +1983,7 @@ var SVGNS='http://www.w3.org/2000/svg';
 function el(tag,attrs,parent){ var e=document.createElementNS(SVGNS,tag); for(var k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
 function lsGet(k,d){ try{ var v=localStorage.getItem(k); return v==null?d:v; }catch(e){ return d; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-var VERSION='גרסה 4.26 · 15.12';
+var VERSION='גרסה 4.27 · 15.12';
 if(/netlify\.app$/.test(location.hostname)) document.body.classList.add('netlify');
 DATA_AREAS=DATA.areas||[];
 var g=new Graph(buildNet(DATA)), eng=null, mode='home', diff=lsGet('cvfr_diff','medium'), running=false, paused=false;
@@ -3178,18 +3179,27 @@ var Study=(function(){
       '<tr><td><b>חגב דרומי</b><small>יב"א 509, לא CTR</small></td><td class="n">'+FREQ['חגב דרומי']+'</td><td class="n">–</td></tr>'+(ADV?['W','E','L'].map(function(k){ return '<tr><td><b>'+PFQ[k].n+'</b><small>'+(k==='L'?'גובה גבוה':k==='W'?'החוף, מדרום לחיפה ועד ואדי ערה':'הגליל, העמק והבקעה')+'</small></td><td class="n">'+PFQ[k].f+'</td><td class="n">–</td></tr>'; }).join(''):'')+'</table><div class="rsrc">מקור: מפת CVFR ופרק א׳-07, פמ״ת 1/26</div>';
     bindBack(); }
   // ----- TMA (advanced): the Ben Gurion TMA sectors as printed on the CVFR chart, lower - upper limit
-  var TMAS=[{n:'מעל הים מול תל אביב',w:'מערבית לרידינג',lo:1200,hi:8000,app:1},{n:'מעל הים מול נתניה',w:'מערבית לווינגייט ושפיים',lo:2500,hi:8000,app:1},{n:'גוש דן',w:'תל השומר, קריית אונו',lo:2000,hi:8000,app:1},{n:'השומרון',w:'נחליאל, ג\'יבייה, שבתין',lo:6000,hi:9000},{n:'בקעת הירדן',w:'נעמה, יריחו',lo:6000,hi:10000}];
-  function tmaTxt(m){ return m.lo+' עד '+m.hi; }
-  function tmaLearn(){ resetView(); state='read'; fitAll(); hiClear();
-    P.innerHTML=backRow('גבהי TMA')+'<div class="tip">מרחבי TMA נתב"ג כפי שמודפסים במפת ה-CVFR: מהגובה התחתון ועד העליון זה של בן גוריון. מתחת לגובה התחתון אפשר לטוס CVFR.</div><table class="ctab"><tr><th>אזור</th><th>מ-</th><th>עד</th></tr>'+
-      TMAS.map(function(m){ return '<tr><td><b>'+esc(m.n)+'</b><small>'+esc(m.w)+(m.app?' · TMA/APP':' · TMA')+'</small></td><td class="n">'+m.lo+'</td><td class="n">'+m.hi+'</td></tr>'; }).join('')+'</table>';
-    bindBack(); }
+  var TMAS=[{"n":"מעל הים, מערבה","k":"LLBG APP","lo":3000,"hi":9000,"lab":[515,1720],"pts":[[722.3,1404.7],[574.2,1404.7],[423.8,1891.8],[550.8,1892.4],[722.3,1404.7]]},{"n":"מעל הים מול נתניה","k":"TMA/APP","lo":2500,"hi":8000,"lab":[700,1540],"pts":[[815.8,1442.2],[722.3,1404.7],[629.1,1669.7],[737.3,1677.7],[815.8,1442.2]]},{"n":"השרון","k":"TMA/APP","lo":2500,"hi":8000,"lab":[840,1470],"pts":[[903.9,1477.6],[815.8,1442.2],[737.3,1677.7],[814.3,1685.8],[864.6,1678.9],[869.5,1619.4],[903.9,1477.6]]},{"n":"טירה, כוכב יאיר","k":"LLBG APP","lo":0,"hi":9000,"lab":[940,1520],"pts":[[986.3,1521.1],[903.9,1477.6],[869.5,1619.4],[864.6,1678.9],[983.7,1707.8],[986.3,1521.1]]},{"n":"השומרון","k":"TMA","lo":6000,"hi":9000,"lab":[1100,1830],"pts":[[1160.7,1613.0],[986.3,1521.1],[984.1,1707.9],[966.4,1911.4],[1015.1,2025.5],[1123.7,2104.7],[1160.4,2113.0],[1160.7,1613.0]]},{"n":"בקעת הירדן","k":"TMA","lo":6000,"hi":10000,"lab":[1460,1900],"pts":[[1160.4,2113.0],[1536.7,2189.2],[1554.2,1810.2],[1160.7,1613.0],[1160.4,2113.0]]},{"n":"ראש העין","k":"TMA/APP","lo":2000,"hi":9000,"lab":[935,1715],"pts":[[854.2,1914.9],[1015.1,2025.5],[966.4,1911.4],[983.7,1707.8],[864.6,1678.9],[854.2,1914.9]]},{"n":"גוש דן","k":"TMA/APP","lo":2000,"hi":8000,"lab":[745,1760],"pts":[[657.5,1892.9],[751.4,1901.8],[854.2,1914.9],[864.6,1678.9],[814.3,1685.8],[738.0,1677.8],[657.5,1892.9]]},{"n":"מעל הים מול תל אביב","k":"TMA/APP","lo":1200,"hi":8000,"lab":[650,1690],"pts":[[550.8,1892.4],[657.5,1892.9],[738.0,1677.8],[629.1,1669.7],[550.8,1892.4]]}]; TMAS.forEach(function(m){ m.w=m.k; });
+  function tmaTxt(m){ return (m.lo?m.lo:'מהקרקע')+' עד '+m.hi; }
+  function tmaMap(focus){ hiClear(); var box=[1e9,1e9,-1e9,-1e9];
+    TMAS.forEach(function(m,i){ var on=focus==null||focus===i;
+      el('path',{d:'M'+m.pts.map(function(q){return q[0]+' '+q[1];}).join('L')+'Z','class':'hi-area tma',style:on?'':'opacity:.3'},$('gHi'));
+      var c=m.lab, tt=el('text',{'class':'hi-name'},$('gHi')), t1=document.createElementNS('http://www.w3.org/2000/svg','tspan'), t2=document.createElementNS('http://www.w3.org/2000/svg','tspan');
+      t1.textContent=m.k; t2.textContent=(m.lo?m.lo:'GND')+'-'+m.hi; tt.appendChild(t1); tt.appendChild(t2); if(!on) tt.style.opacity='.4';
+      hiItems.push(function(k){ tt.setAttribute('x',c[0]); tt.setAttribute('y',(c[1]-4*k).toFixed(1)); tt.setAttribute('font-size',(11*k).toFixed(2)); tt.style.strokeWidth=(3*k)+'px'; t1.setAttribute('x',c[0]); t2.setAttribute('x',c[0]); t2.setAttribute('dy','1.15em'); t2.style.fill='#9fd0ff'; });
+      if(on) m.pts.forEach(function(q){ box=[Math.min(box[0],q[0]),Math.min(box[1],q[1]),Math.max(box[2],q[0]),Math.max(box[3],q[1])]; }); });
+    hiScale(symK()); if(box[0]<1e9) fitTo(box,focus!=null?90:50); }
+  function tmaLearn(focus){ resetView(); state='read'; tmaMap(focus);
+    P.innerHTML=backRow('גבהי TMA')+'<div class="tip">מרחבי TMA נתב"ג כמו שהם מודפסים במפת ה-CVFR. בתוך המרחב, מהגובה התחתון ועד העליון, זה של בן גוריון. מתחת לגובה התחתון טסים CVFR. לחץ על שורה כדי לראות את האזור.</div>'+
+      '<div class="regions"><button class="chip'+(focus==null?' on':'')+'" data-tm="all">הכל</button></div><table class="ctab"><tr><th>אזור</th><th>מ-</th><th>עד</th></tr>'+
+      TMAS.map(function(m,i){ return '<tr data-tm="'+i+'" style="cursor:pointer'+(focus===i?';background:rgba(159,208,255,.08)':'')+'"><td><b>'+esc(m.n)+'</b><small>LLBG '+esc(m.k.replace('LLBG ',''))+'</small></td><td class="n">'+(m.lo||'קרקע')+'</td><td class="n">'+m.hi+'</td></tr>'; }).join('')+'</table>';
+    bindBack(); Array.prototype.forEach.call(P.querySelectorAll('[data-tm]'),function(r){ r.onclick=function(){ tmaLearn(r.dataset.tm==='all'?null:+r.dataset.tm); }; }); }
   // ----- flash cards: frequencies, CTR tops, TMA limits. What you missed comes back
   var FC=null;
   function ctrCards(){ resetView(); state='read'; fitAll(); hiClear(); var cards=[];
     Object.keys(FREQ).forEach(function(u){ cards.push({q:'מה התדר של <b>'+esc(u)+'</b>?',a:FREQ[u],k:'f'}); });
     CTRS.forEach(function(c){ cards.push({q:'הגובה העליון של CTR <b>'+esc(c.n)+'</b>?',a:String(c.alt),sub:c.note||'',k:'c'}); });
-    if(ADV) TMAS.forEach(function(m){ cards.push({q:'TMA <b>'+esc(m.n)+'</b> ('+esc(m.w)+'): מאיזה גובה ועד איזה?',a:tmaTxt(m),k:'t'}); });
+    if(ADV) TMAS.forEach(function(m){ cards.push({q:'TMA <b>'+esc(m.n)+'</b>: מאיזה גובה ועד איזה?',a:tmaTxt(m),k:'t'}); });
     FC={q:shuffle(cards),n:cards.length,ok:0,miss:{},flip:false}; fcShow(); }
   function fcShow(){ if(!FC.q.length){ var bad=Object.keys(FC.miss).length;
       P.innerHTML=backRow('כרטיסיות')+'<div class="fz ok"><span>סיימת</span><b>'+FC.n+' כרטיסים. '+(bad?bad+' מהם חזרו אחרי טעות.':'הכל בפעם הראשונה.')+'</b></div><div class="row"><button class="primary" id="fcAgain">שוב</button></div>';
@@ -3206,7 +3216,7 @@ var Study=(function(){
       Q.push({topic:'ctr',q:'מה התדר של CTR <b>'+esc(c.n)+'</b>?',a:FREQ[c.n],o:shuffle(fr.filter(function(x){ return x!==FREQ[c.n]; })).slice(0,3),why:c.n==='נתב"ג'?'נתב"ג גישה.':'',show:show});
       Q.push({topic:'ctr',q:'מה הגובה העליון של CTR <b>'+esc(c.n)+'</b>?',a:String(c.alt),o:shuffle(al.filter(function(x){ return x!==String(c.alt); })).slice(0,3),why:c.note||'',show:show}); });
     Q.push({topic:'ctr',q:'מה התדר של <b>חגב דרומי</b>?',a:FREQ['חגב דרומי'],o:shuffle(fr.filter(function(x){ return x!==FREQ['חגב דרומי']; })).slice(0,3),why:'יב"א 509.'});
-    if(ADV){ var tl=TMAS.map(tmaTxt).concat(['1500 עד 8000','3500 עד 8000','4000 עד 9000']); TMAS.forEach(function(m){ Q.push({topic:'ctr',q:'TMA <b>'+esc(m.n)+'</b> ('+esc(m.w)+'): מאיזה גובה ועד איזה?',a:tmaTxt(m),o:shuffle(tl.filter(function(x){ return x!==tmaTxt(m); })).slice(0,3),why:''}); }); }
+    if(ADV){ var tl=TMAS.map(tmaTxt).filter(function(x,i,s){ return s.indexOf(x)===i; }).concat(['1500 עד 8000','3500 עד 8000','4000 עד 9000']); TMAS.forEach(function(m){ Q.push({topic:'ctr',q:'TMA <b>'+esc(m.n)+'</b>: מאיזה גובה ועד איזה?',a:tmaTxt(m),o:shuffle(tl.filter(function(x){ return x!==tmaTxt(m); })).slice(0,3),why:''}); }); }
     runQuiz('CTR: תדרים וגבהים',shuffle(Q),ctrPractice); }
   // ----- coordination table -----
   function coordLearn(){ resetView(); state='read'; fitAll(); var rows=[];
