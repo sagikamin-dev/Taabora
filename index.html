@@ -2093,7 +2093,7 @@ var SVGNS='http://www.w3.org/2000/svg';
 function el(tag,attrs,parent){ var e=document.createElementNS(SVGNS,tag); for(var k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
 function lsGet(k,d){ try{ var v=localStorage.getItem(k); return v==null?d:v; }catch(e){ return d; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-var VERSION='גרסה 4.30 · 15.12';
+var VERSION='גרסה 4.31 · 17.12';
 if(/netlify\.app$/.test(location.hostname)) document.body.classList.add('netlify');
 DATA_AREAS=DATA.areas||[];
 var g=new Graph(buildNet(DATA)), eng=null, mode='home', diff=lsGet('cvfr_diff','medium'), running=false, paused=false;
@@ -2232,7 +2232,13 @@ $('optDrPts').checked=lsGet('cvfr_drpts','0')==='1'; $('optDrPts').onchange=func
 $('sheetClose').onclick=function(){ saveCfg(); $('sheet').hidden=true; };
 $('sheet').addEventListener('click',function(e){ if(e.target===this){ saveCfg(); this.hidden=true; } });
 $('srvTest').onclick=function(){ saveCfg(); var m=$('srvMsg'); if(!CFG.srv){ m.textContent='הדבק קודם את כתובת השרת.'; return; } m.textContent='בודק...';
-  fetch(apiBase()+'models',{headers:apiHeaders(false)}).then(function(r){ m.textContent=r.ok?'מחובר. ה-AI פעיל.':(r.status===401?'הקוד שגוי.':'השרת החזיר שגיאה '+r.status+'.'); }).catch(function(){ m.textContent='אין חיבור לשרת. בדוק את הכתובת.'; }); };
+  fetch(apiBase()+'models',{headers:apiHeaders(false)}).then(function(r){ if(r.ok){ m.textContent='מחובר. ה-AI פעיל.'; return; }
+    return r.text().then(function(tx){ var oa=''; try{ var j=JSON.parse(tx); oa=(j.error&&(j.error.code||j.error.type||j.error.message))||''; }catch(e){}
+      if(/wrong access code/.test(tx)) m.textContent='קוד הגישה שגוי.';
+      else if(r.status===401) m.textContent='הקוד עבר, אבל OpenAI דחה את המפתח שבשרת ('+(oa||'401')+'). צריך מפתח OpenAI תקין ב-OPENAI_KEY.';
+      else if(r.status===429) m.textContent='הקוד עבר, אבל ב-OpenAI נגמר הקרדיט או שיש הגבלה ('+(oa||'429')+').';
+      else if(r.status===404) m.textContent='הכתובת לא נכונה. צריך את כתובת ה-Worker (workers.dev), לא את כתובת האתר.';
+      else m.textContent='השרת החזיר שגיאה '+r.status+(oa?' ('+oa+')':'')+'.'; }); }).catch(function(){ m.textContent='אין חיבור לשרת. בדוק את הכתובת.'; }); };
 $('srvShare').onclick=function(){ var m=$('srvMsg'), u=location.origin+location.pathname+(CFG.srv?'?srv='+encodeURIComponent(CFG.srv)+(CFG.code?'&code='+encodeURIComponent(CFG.code):''):'');
   var done=function(){ m.textContent='הקישור הועתק. מי שנכנס דרכו מקבל את ה-AI בלי להגדיר כלום.'; };
   if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(done,function(){ m.textContent=u; }); else m.textContent=u; };
