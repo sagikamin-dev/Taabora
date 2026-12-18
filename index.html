@@ -302,6 +302,7 @@ body.ifrdraw .ifr-seg,body.ifrdraw .ifr-rt,body.ifrdraw .ifr-alt,body.ifrdraw .i
 .ifr-wp2{fill:none;stroke:#7cc8f2;stroke-width:1.3;vector-effect:non-scaling-stroke}
 .ifrname{fill:#9fd6f5}
 body.mode-study .ifrpt{display:none}
+.harea{fill:rgba(178,140,224,.06);stroke:#9b7fd0;stroke-width:1.1;stroke-dasharray:2 3;vector-effect:non-scaling-stroke}.harea.hot{fill:rgba(178,140,224,.16);stroke:#c4a6ff}.tlab.hlab{fill:#b9a0e6}
 .tarea{fill:rgba(124,200,242,.05);stroke:#5f8fb8;stroke-width:1;stroke-dasharray:5 3;vector-effect:non-scaling-stroke}
 .tarea.routes{stroke:#c98a3d;fill:rgba(240,180,76,.06)}
 .tlab{font-family:var(--f-num);font-weight:600;fill:#86aac6;text-anchor:middle;opacity:.8;paint-order:stroke;stroke:var(--land)}
@@ -478,7 +479,7 @@ body:not(.adv) .adv-only{display:none}
     <div class="modes">
       <button class="mode" data-track="intro"><b>מבואות תעבורה</b><span>CVFR בלבד. נקודות החוף מתל יונה עד חיפה, עם דליה, כפר חסידים ומגידו. כולל תיאומים.</span></button>
       <button class="mode" data-track="basic"><b>תעבורה בסיסי</b><span>כל הגזרה: CVFR, IFR, אזורי אימון ומעברים.</span></button>
-      <button class="mode" data-track="adv"><b>תעבורה מתקדם</b><span>כמו בסיסי, ובשלושה תדרים: פלוטו מערב, פלוטו מזרח וליבה. מעבירים כלים בין מערב למזרח.</span></button>
+      <button class="mode" data-track="adv"><b>תעבורה מתקדם</b><span>כמו בסיסי, ובשלושה תדרים: פלוטו מערב, פלוטו מזרח, וליבה לכלים הצבאיים. מעבירים כלים אזרחיים בין מערב למזרח.</span></button>
     </div>
     <button class="ghost" id="trackCancel" hidden>ביטול</button>
   </div>
@@ -869,13 +870,13 @@ Engine.prototype.gapDist=function(gap,x,y){ var g=this.g, best=1e9; gap.edges.fo
 Engine.prototype.inArea=function(x,y,ar){ var p=ar.pts, c=false; for(var i=0,j=p.length-1;i<p.length;j=i++){ var xi=p[i][0],yi=p[i][1],xj=p[j][0],yj=p[j][1]; if(((yi>y)!==(yj>y)) && (x<(xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c; } return c; };
 Engine.prototype.live=function(){ return this.ac.filter(function(a){return a.state!=='gone';}); };
 Engine.prototype.secPos=function(x,y){ var g=this.g, best=null, bd=1e9; g.P.forEach(function(p){ if(p.L==='ifr' || PSEC[p.n]==='B') return; var d=Math.hypot(p.x-x,p.y-y); if(d<bd){ bd=d; best=p; } }); return best?(PSEC[best.n]||'E'):'W'; };
-Engine.prototype.secAt=function(a){ var g=this.g;
+Engine.prototype.secAt=function(a){ var g=this.g; if(a.mil) return 'L';
   if(a.rules==='ifr' && !a.cancelled && a.to!=null){ var f0=a.from!=null?a.from:a.entry; if(f0==null||f0===a.to){ var nx0=a.cleared.length?a.cleared[0]:(a.plan.length?a.plan[0]:null); return nx0!=null?ilegSec(g.P[a.to].n,g.P[nx0].n):(IPSEC[g.P[a.to].n]==='E'?'E':'W'); } return ilegSec(g.P[f0].n,g.P[a.to].n); }
   if(a.rules!=='ifr' && !a.train && !a.jump && a.to!=null){ var nx=a.cleared.length?a.cleared[0]:(a.plan.length?a.plan[0]:null), to=g.P[a.to].n;
     if(a.from!=null) return legSec(g.P[a.from].n,to); if(PSEC[to]!=='B') return PSEC[to]||'E'; return nx!=null?legSec(to,g.P[nx].n):'W'; }
   return this.secPos(a.x,a.y); };
 // the sector of the leg after the next point (for a transfer made a little before the change)
-Engine.prototype.secNext=function(a){ var g=this.g;
+Engine.prototype.secNext=function(a){ var g=this.g; if(a.mil) return 'L';
   if(a.rules==='ifr' && !a.cancelled && a.to!=null){ var nx1=a.cleared.length?a.cleared[0]:(a.plan.length?a.plan[0]:null); return nx1!=null?ilegSec(g.P[a.to].n,g.P[nx1].n):this.secAt(a); }
   if(a.rules==='ifr'||a.train||a.jump||a.to==null){ var h=a.hdg||0; return this.secPos(a.x+Math.cos(h)*4*NM,a.y+Math.sin(h)*4*NM); }
   var nx=a.cleared.length?a.cleared[0]:(a.plan.length?a.plan[0]:null); return nx!=null?legSec(g.P[a.to].n,g.P[nx].n):this.secAt(a); };
@@ -964,6 +965,7 @@ Engine.prototype.spawn=function(){
   if(this.opts.ifrOff!==true && kr<d.ifr){ var ia=(this.rand()<0.25?this.spawnHaifaDep():null)||this.spawnIfr(); if(ia) return ia; }
   else if(kr<d.ifr+d.train && DATA_AREAS.length){ var ta=this.spawnTrain(); if(ta) return ta; }
   else if(kr<d.ifr+d.train+(d.agri!=null?d.agri:0.07) && this.diff!=='easy'){ var ga=this.spawnAgri(); if(ga) return ga; }
+  else if(kr<d.ifr+d.train+(d.agri!=null?d.agri:0.07)+(d.heli!=null?d.heli:0.06) && this.diff!=='easy' && !this.opts.noHeli){ var gh=this.spawnHeli(); if(gh) return gh; }
   var mil=this.rand()<d.mil, best=null, want=this.rand()<d.seed && this.live().length>0;
   for(var k=0;k<14;k++){
     var plan=this.planFlight(mil); if(!plan) continue;
@@ -986,6 +988,7 @@ Engine.prototype.spawnClear=function(a,h,rad){ rad=rad||(a.rules==='ifr'?8:4); v
   if(live.some(function(x){ var dh=Math.hypot(x.x-a.x,x.y-a.y)/NM, tg=me.target(x); return dh<rad && (Math.abs(x.alt-a.alt)<1000 || Math.abs(tg-a.alt)<1000 || (x.alt-a.alt)*(tg-a.alt)<0); })) return false;
   return !this.predict([a].concat(live),h||180).some(function(c){ return c.a===a||c.b===a; }); };
 var DATA_AREAS=[]; // training areas, set by the page
+var HELI_AREAS=[{n:'יבניאל',hi:2000,lab:[1493.5, 975.5],pts:[[1421.4, 830.6], [1502.7, 821.1], [1511.3, 839.4], [1540.5, 860.2], [1545.6, 880.4], [1555.3, 894.2], [1568.7, 972.4], [1550.6, 1049.6], [1558.9, 1084.9], [1545.9, 1107.1], [1544.3, 1134.7], [1530.8, 1157.9], [1454.1, 1114.9], [1439.1, 1111.0], [1458.6, 1063.4], [1464.6, 992.3], [1447.1, 965.3], [1434.0, 947.9]],req:[{say:'יבניאל',max:2000}]},{n:'בירנית',hi:6000,lo:5000,low:4500,lab:[1392.8, 571.6],pts:[[1321.9, 492.1], [1338.1, 506.5], [1386.5, 516.2], [1464.4, 498.1], [1481.0, 467.4], [1526.1, 468.5], [1503.4, 500.1], [1491.5, 518.8], [1483.6, 538.7], [1480.6, 558.7], [1409.2, 624.7], [1394.3, 621.8], [1319.2, 617.5]],req:[{say:'בירנית נמוך',max:4500},{say:'בירנית גבוה',max:6000,min:5000}]}]; // helicopter areas from the IAF helicopter routes map (2026), north only
 // IFR flight: enters at an airway end, flies the airways. Air Haifa often lands at Haifa: switches to CVFR on the way.
 Engine.prototype.spawnIfr=function(){
   var g=this.g, r=this.rand, ends=g.iends, galim=g.byName['GALIM'], plan=null;
@@ -1084,7 +1087,7 @@ Engine.prototype.spawnJ15=function(lead){
   var spd=200+Math.round(r()*40), nmps=spd*SPEED_K/3600, need=lead*nmps, P1=g.P[nat], P2=g.P[rap], dDZ=Math.hypot(P2.x-DZ.x,P2.y-DZ.y)/NM, back=Math.max(1,need-dDZ), L=g.dist(nat,rap), f=0;
   var nw=de===g.byName['GALIM']&&r()<0.8?{al:AIRLINES[0],cs:'HFA'+String(100+Math.floor(r()*800))}:this.newAirline(), alt=r()<0.5?4000:5000;
   var a={id:Math.random().toString(36).slice(2,8), mil:false, rules:'ifr', airline:nw.al.c, airSay:nw.al.say, flt:nw.cs.slice(3), cs:nw.cs, letters:null, name:null, speed:spd,
-    entry:kan, dest:de, final:de===g.byName['GALIM']?'haifa':null, from:null, to:kan, cleared:[nat,rap], plan:p.slice(1), sx:0, sy:0, prog:0, assigned:4000, bust:null, state:'fly', called:{}, handed:false, trail:[], pending:null, alt:4000, needId:true,
+    entry:kan, dest:de, final:de===g.byName['GALIM']?'haifa':null, from:null, to:kan, cleared:[], plan:[nat,rap].concat(p.slice(1)), sx:0, sy:0, prog:0, assigned:4000, bust:null, state:'fly', called:{}, handed:false, trail:[], pending:null, alt:4000, needId:true,
     hasSq:r()<0.55, sq:this.ifrSq(), j15:true};
   // it comes in from Ben Gurion at KANER like any other flight, never out of nowhere in the middle of the airway
   var KP=g.P[kan], dxk=KP.x-P1.x, dyk=KP.y-P1.y, Lk=Math.hypot(dxk,dyk)||1; a.sx=KP.x+dxk/Lk*0.8*NM; a.sy=KP.y+dyk/Lk*0.8*NM; a.x=a.sx; a.y=a.sy; a.hdg=Math.atan2(KP.y-a.sy,KP.x-a.sx); a.say=this.spoken(a);
@@ -1115,6 +1118,11 @@ Engine.prototype.jumpStep=function(a,dt){
 };
 Engine.prototype.jumpApply=function(a,act,fb){
   var did=false, parts=[];
+  if(act.jumpQ && !act.drop && act.alt==null && act.maxAlt==null){ var mn=function(s){ var m=Math.max(1,Math.round(s/60)); return m===1?'דקה':(m===2?'שתי דקות':'-'+m+' דקות'); };
+    var st=a.phase==='jumpers'?'צנחנים באוויר, אחרון על הקרקע בעוד כ'+mn(a.jumpUntil-this.t):a.phase==='land'?'סיימתי':
+      (a.alt<DZ_ALT-300?(a.climbOk?'מטפס, עובר '+fmtAlt(Math.round(a.alt/500)*500).replace(/^גובה /,'')+', עוד כ'+mn((DZ_ALT-a.alt)/1800*60+120)+' להצנחה':'מחזיק '+fmtAlt(Math.round(a.alt/500)*500).replace(/^גובה /,'')+', ממתין לאישור טיפוס ל-11'):
+      (a.dropOk?'מיוצב 11 מעל הבונים, מצניח בעוד '+(this.t<(a.dropT||0)?'כחצי דקה':'רגע'):'מיוצב 11 מעל הבונים, '+(a.phase==='hold'?'ממתין לאישור הצנחה':'שתי דקות להצנחה, מבקש אישור')));
+    this.stats.jumpQ=(this.stats.jumpQ||0)+1; fb.kind='sayagain'; fb.reply=st; return fb; }
   if(act.drop==='ok'){ did=true;
     if(a.phase==='jumpers'){ fb.reply='הצנחנים כבר באוויר'; return fb; }
     if(a.phase==='climb' && a.alt<DZ_ALT-500){ fb.msgs.push('הוא עוד מטפס, אפשר לאשר כשיגיע ל-11.'); }
@@ -1147,6 +1155,30 @@ Engine.prototype.spawnAgri=function(){ if(this.ac.some(function(a){ return a.agr
   a.say=this.spoken(a); a.wx=HEFZ[0]+18; a.wy=HEFZ[1]-14; this.ac.push(a); this.stats.spawned++; this.stats.agri=(this.stats.agri||0)+1; this.lastRadioT=this.t;
   this.radio(a,HELLO[Math.floor(r()*HELLO.length)]+', '+a.say+' מרסס, ממריא מחפציבה, מכייל '+sqSay(sq)+', מבקש לעבוד באזור '+ar.n+', מרבי '+a.reqMax,'call',{checkin:true});
   this.emit('newac',{ac:a}); return a; };
+// ---- military helicopters: fly the normal routes, ask for a max altitude in their area (Yavne'el / Biranit), work there, then leave. They have priority
+Engine.prototype.heliOvl=function(hk){ if(this._hovl && this._hovl[hk]) return this._hovl[hk]; this._hovl=this._hovl||{}; var H=HELI_AREAS[hk], me=this, out=[];
+  DATA_AREAS.forEach(function(A,k){ var hit=A.pts.some(function(q){ return me.inArea(q[0],q[1],H); })||H.pts.some(function(q){ return me.inArea(q[0],q[1],A); }); if(!hit){ var cx=0,cy=0; A.pts.forEach(function(q){ cx+=q[0]/A.pts.length; cy+=q[1]/A.pts.length; }); hit=me.inArea(cx,cy,H); } if(hit) out.push(k); });
+  return (this._hovl[hk]=out); };
+Engine.prototype.heliBusy=function(){ return this.live().filter(function(x){ return x.heli && (x.hphase==='work' || x.hreq); }).map(function(x){ return x.heli.k; }); };
+Engine.prototype.heliCenter=function(H){ var x=0,y=0; H.pts.forEach(function(q){ x+=q[0]/H.pts.length; y+=q[1]/H.pts.length; }); return this.inArea(x,y,H)?[x,y]:H.lab.slice(); };
+Engine.prototype.spawnHeli=function(){ var me=this, g=this.g, r=this.rand; if(this.live().some(function(x){ return x.heli && x.state!=='gone'; })) return null;
+  var hk=Math.floor(r()*HELI_AREAS.length), H=HELI_AREAS[hk], rq=H.req[Math.floor(r()*H.req.length)], C=this.heliCenter(H), tp=this.nearCvfr(C[0],C[1]);
+  var ends=g.ends.slice().sort(function(){ return r()-0.5; }), best=null;
+  ends.some(function(e){ if(e===tp) return false; var p1=g.path(e,tp,{mil:true}); if(!p1 || p1.length<2) return false; var L=g.pathLen(p1); if(L<8 || L>45) return false;
+    var outs=g.ends.filter(function(d2){ return d2!==e && d2!==tp; }).map(function(d2){ return {d:d2,p:g.path(tp,d2,{mil:true})}; }).filter(function(o){ return o.p && o.p.length>1; });
+    if(!outs.length) return false; var o=outs[Math.floor(r()*outs.length)]; best={entry:e, dest:o.d, path:p1.concat(o.p.slice(1))}; return true; });
+  if(!best) return null; var a=this.makeAc(true,best); a.speed=100+Math.round(r()*25); a.heli={k:hk, n:H.n, say:rq.say, max:rq.max, min:rq.min||null, tp:tp, two:r()<0.5}; a.say=this.spoken(a);
+  if(!this.spawnClear(a,1)) return null; this.ac.push(a); this.stats.spawned++; this.stats.heli=(this.stats.heli||0)+1; this.call(a,'entry'); this.emit('newac',{ac:a}); return a; };
+Engine.prototype.heliStep=function(a,dt){ var me=this, r=this.rand, H=HELI_AREAS[a.heli.k], stp=a.speed*SPEED_K/3600*dt*NM;
+  if(a.wx==null || Math.hypot(a.wx-a.x,a.wy-a.y)<0.3*NM){ var b=H.pts.reduce(function(s,q){ return [Math.min(s[0],q[0]),Math.min(s[1],q[1]),Math.max(s[2],q[0]),Math.max(s[3],q[1])]; },[1e9,1e9,-1e9,-1e9]);
+    for(var k=0;k<30;k++){ var x=b[0]+r()*(b[2]-b[0]), y=b[1]+r()*(b[3]-b[1]); if(me.inArea(x,y,H)){ a.wx=x; a.wy=y; break; } } }
+  var want=Math.atan2(a.wy-a.y,a.wx-a.x), dh=((want-a.hdg+3*Math.PI)%(2*Math.PI))-Math.PI, turn=8*Math.PI/180*dt; a.hdg+=Math.max(-turn,Math.min(turn,dh)); a.x+=Math.cos(a.hdg)*stp; a.y+=Math.sin(a.hdg)*stp;
+  var ta=a.workAlt||a.alt, rate=1000/60*dt; if(a.alt<ta) a.alt=Math.min(ta,a.alt+rate); else a.alt=Math.max(ta,a.alt-rate);
+  if(!a.lastTrail||me.t-a.lastTrail>5){ a.lastTrail=me.t; a.trail.push([a.x,a.y]); if(a.trail.length>6) a.trail.shift(); }
+  if(me.t>=a.doneT && !a.outAsk && me.radioFree()){ a.outAsk=true; a.awaiting=true; a.outT=me.t+45; me.radio(a,a.say+', סיימתי ב'+a.heli.n+', יוצא ל'+me.g.P[a.dest].n,'call',{request:true}); }
+  if(a.outAsk && me.t>=a.outT) me.heliOut(a); };
+Engine.prototype.heliOut=function(a){ var g=this.g, nx=this.aheadCvfr(a.x,a.y,a.hdg), p=g.path(nx,a.dest,{mil:true}); a.hphase='out'; a.awaiting=false; a.from=null; a.sx=a.x; a.sy=a.y; a.prog=0; a.to=nx; a.cleared=[]; a.plan=p?p.slice(1):[];
+  var al=a.plan.length?g.alt(nx,a.plan[0]):null; a.assigned=al||2000; a.wx=null; };
 Engine.prototype.agriStep=function(a,dt){ var me=this, r=this.rand, stp=a.speed*SPEED_K/3600*dt*NM, tx, ty, ta;
   if(a.phase==='req'){ tx=a.wx; ty=a.wy; ta=500; if(Math.hypot(tx-a.x,ty-a.y)<0.4*NM){ var an=r()*Math.PI*2; a.wx=HEFZ[0]+Math.cos(an)*0.9*NM; a.wy=HEFZ[1]+Math.sin(an)*0.9*NM; } }
   else if(a.phase==='work'){ var C=a.area.c; if(a.wx==null || Math.hypot(a.wx-a.x,a.wy-a.y)<0.35*NM){ var an2=r()*Math.PI*2, rr=r()*2*NM; a.wx=C[0]+Math.cos(an2)*rr; a.wy=C[1]+Math.sin(an2)*rr; } tx=a.wx; ty=a.wy; ta=a.workAlt;
@@ -1234,7 +1266,8 @@ Engine.prototype.checkIn=function(a){
   var r=this.rand, o=this.origin(a), hello=HELLO[Math.floor(r()*HELLO.length)];
   var where=a.dep? (r()<0.5?'ממריא מ':'המראתי מ')+(ORG_SAY[o]||o) : 'עובר אליך מ'+(AREA_UNIT[o]||o);
   if(this.opts.clean) hello='פלוטו';
-  var s=hello+', '+a.say+' '+where+', '+(a.dep?'מטפס ל'+fmtAlt(this.pubAlt(a)||2000):this.altSay(a))+' '+this.g.P[a.to].n;
+  if(ADV && a.mil) hello=pick(['ליבה שלום','שלום ליבה','ליבה, ערב טוב'],r);
+  var s=hello+', '+a.say+(a.heli?(a.heli.two?' זוג מסוקים':' מסוק'):'')+' '+where+', '+(a.dep?'מטפס ל'+fmtAlt(this.pubAlt(a)||2000):this.altSay(a))+' '+this.g.P[a.to].n;
   if(a.ifrDep) s+=', IFR ל'+(a.ifrTo||'נתב"ג')+', אבקש להצטרף לנתיבים במחלף דרום';
   else if(this.opts.clean || r()<0.45){ s+=', ליעד '+this.destName(a); a.destAsked=true; }
   if(!a.ifrDep && !this.opts.clean && !a.mil && r()<0.1) s+=', '+FLUFF[Math.floor(r()*FLUFF.length)];
@@ -1267,10 +1300,14 @@ Engine.prototype.intentSay=function(a){ var g=this.g, nm=function(i){ return g.P
   var w=via.length>4?via.slice(0,4).map(nm).join(', ')+' ועוד':via.map(nm).join(', ');
   return (via.length?'אני מתכנן '+s+'דרך '+w+', ':'אני '+s)+(a.final==='haifa'?'לנחיתה בחיפה, בהמשך אבקש לעבור ל-CVFR':'ויוצא ב'+nm(last)+' ל'+u);
 };
-Engine.prototype.apply=function(act){ var fb=this.apply0(act); if(fb && fb.whyAsk && fb.ac && fb.ac.whyAsk) fb.reply=(fb.reply?fb.reply.replace(/\.?\s*$/,'. '):'')+'למה לא מרבי '+fmtAlt(fb.ac.whyAsk.want).replace(/^גובה /,'')+'? אני לא רואה סיבה'; if(fb && fb.ac && fb.kind!=='sayagain'){ if(fb.ok) this.adOk++; else this.adBad++; } return fb; };
+Engine.prototype.apply=function(act){ var fb=this.apply0(act); if(fb && fb.whyAsk && fb.ac && fb.ac.whyAsk) fb.reply=(fb.reply?fb.reply.replace(/\.?\s*$/,'. '):'')+(fb.ac.whyAsk.q||('למה לא מרבי '+fmtAlt(fb.ac.whyAsk.want).replace(/^גובה /,'')+'? אני לא רואה סיבה')); if(fb && fb.ac && fb.kind!=='sayagain'){ if(fb.ok) this.adOk++; else this.adBad++; } return fb; };
 Engine.prototype.apply0=function(act){
   var g=this.g, a=act.ac, me=this, fb={ok:true,msgs:[],kind:null,ac:a,reply:null,ackParts:[]};
+  if(a && a.jump && act.dzInfo && !act.drop){ act.jumpQ=true; act.dzInfo=false; }
+  if(a && a.jump && act.jumpQ && !act.drop && act.alt==null && act.maxAlt==null) return this.jumpApply(a,act,fb);
   if(a && act.dzInfo) a.dzTold=this.t;
+  if(a && a.whyAsk && (act.reason||act.dzInfo||act.areaInfo)){ a.whyAsk=null; fb.whyOk=true;
+    if(!act.points.length && act.alt==null && act.maxAlt==null && !act.areaOk && act.hdg==null && !act.traffic && !act.side && !act.csSide && act.approve==null && !act.drop){ fb.kind='sayagain'; fb.reply='קיבלתי, תודה'; return fb; } }
   if(a && a.fx){ fb.ok=false; fb.kind='fx'; fb.ac=null; fb.msgs.push(a.cs+' לא שלך, הוא לא על התדר ('+(a.kind==='air'?'TMA נתב"ג':a.an)+'). אפשר לתת עליו תמונת עולם לכלים שלך.'); return fb; }
   if(a && a.agri && !act.traffic && !act.areaInfo){ fb.kind='agri';
     if(a.phase==='req' && (act.areaOk || act.maxAlt!=null || act.alt!=null || act.approve===true)){ var mx=act.maxAlt!=null?act.maxAlt:(act.alt!=null?act.alt:a.reqMax); if(mx>a.reqMax) mx=a.reqMax;
@@ -1285,6 +1322,21 @@ Engine.prototype.apply0=function(act){
     if(a.doneAsked && a.phase==='work'){ a.phase='rtb'; a.awaiting=false; fb.reply='חוזר לחפציבה'; return fb; }
     if(act.question){ fb.answer=a.phase==='work'?'עובד באזור '+a.area.n+', מרבי '+a.maxAlt:'ממתין לאישור לאזור '+a.area.n; return fb; }
     fb.reply='קיבלתי'; return fb; }
+  // military helicopters: the area request, a max altitude or a specific one (then with a reason), and leaving
+  if(a && a.heli && (a.hreq || a.hphase==='work') && !act.traffic && !act.areaInfo && !act.handoff && !act.unit){ var Hh=a.heli;
+    if(a.hreq && (act.areaOk || act.maxAlt!=null || (act.alt!=null && !act.points.length) || act.approve===true)){ fb.kind='heli';
+      var hm=act.maxAlt!=null?act.maxAlt:(act.alt!=null?act.alt:Hh.max); if(hm>Hh.max){ fb.ok=false; fb.msgs.push('המרבי ב'+Hh.say+' הוא '+Hh.max+', לא '+hm+'.'); hm=Hh.max; }
+      a.hreq=false; a.hphase='work'; a.awaiting=false; a.wx=null; a.maxAlt=hm; a.workAlt=act.maxAlt==null&&act.alt!=null?act.alt:Math.max(Hh.min||300,hm-300); a.doneT=this.t+300+this.rand()*300; a.vec=null; this.stats.area++;
+      if(hm<Hh.max && !act.reason){ a.whyAsk={t:this.t,n:0,want:Hh.max,q:'למה לא מרבי '+Hh.max+'? אני צריך את כל '+Hh.n,q2:'עדיין מבקש מרבי '+Hh.max+' ב'+Hh.n+', מה הסיבה?'}; fb.whyAsk=true; }
+      fb.reply=(act.maxAlt==null&&act.alt!=null?'גובה '+act.alt:'מרבי '+hm)+' ב'+Hh.n+(Hh.min&&hm>=Hh.min?'':''); return fb; }
+    if(a.hreq && act.approve===false){ fb.kind='heli'; a.hreq=false; a.hDenied=this.t; a.awaiting=false;
+      if(!act.reason){ a.whyAsk={t:this.t,n:0,want:Hh.max,q:'למה? אני צריך לעבוד ב'+Hh.n,q2:'עדיין מבקש את '+Hh.n+', מה הסיבה?'}; fb.reply='קיבלתי. למה?'; }
+      else fb.reply='קיבלתי, ממשיך בנתיב'; return fb; }
+    if(a.hphase==='work' && (act.maxAlt!=null || (act.alt!=null && !act.points.length))){ fb.kind='heli'; var hm2=act.maxAlt!=null?act.maxAlt:act.alt; a.maxAlt=Math.min(hm2,Hh.max); a.workAlt=act.maxAlt!=null?Math.max(300,a.maxAlt-300):a.maxAlt;
+      if(a.whyAsk && hm2>=a.whyAsk.want) a.whyAsk=null; else if(hm2<Hh.max && !act.reason && !a.whyAsk){ a.whyAsk={t:this.t,n:0,want:Hh.max,q:'למה להנמיך? יש לי עבודה ב'+Hh.n}; fb.whyAsk=true; }
+      fb.reply=(act.maxAlt!=null?'מרבי ':'')+hm2; return fb; }
+    if(a.hphase==='work' && a.outAsk && (act.approve===true || act.points.length || act.handoff)){ this.heliOut(a); if(!act.points.length && act.alt==null){ fb.kind='heli'; fb.reply='יוצא ל'+g.P[a.dest].n; return fb; } }
+    if(act.question && a.hphase==='work'){ fb.answer='עובד ב'+Hh.n+', '+this.altSay(a)+', מרבי '+a.maxAlt; return fb; } }
   // a side of the road, or overtaking another aircraft on a side, with visual separation
   if(a && (act.csSide||act.overtake) && a.rules!=='ifr' && !a.train && !a.jump){ var sd0=act.overtake?act.overtake.side:act.csSide, SW={W:'מערבית',E:'מזרחית',N:'צפונית',S:'דרומית'}, SM={W:'ממערב',E:'ממזרח',N:'מצפון',S:'מדרום'};
     if(!sd0){ fb.ok=false; fb.kind='side'; fb.msgs.push('לאיזה צד? "ממערב" / "מערבית לכביש".'); fb.reply='מאיזה צד?'; return fb; }
@@ -1298,13 +1350,14 @@ Engine.prototype.apply0=function(act){
       if(!act.overtake.sep) fb.msgs.push('עדיף להגיד "בשמירת הפרדה".');
       a.visSep=a.visSep||{}; a.visSep[ob0.id]=true; this.stats.overtake=(this.stats.overtake||0)+1; }
     a.cSide=sd0; a.off=(dt0>0?1:-1)*0.8; a.vec=null; this.stats.sides=(this.stats.sides||0)+1;
-    fb.kind='side'; fb.reply=act.overtake?(this.rand()<0.5?'יש לי אותו, עוקף '+SM[sd0]+', שומר הפרדה':'רואה אותו, עוקף '+SM[sd0]):'שומר '+SW[sd0]+' לכביש';
+    fb.sideSay=act.overtake?null:'שומר '+SW[sd0]+' לכביש'; fb.kind='side'; fb.reply=act.overtake?(this.rand()<0.5?'יש לי אותו, עוקף '+SM[sd0]+', שומר הפרדה':'רואה אותו, עוקף '+SM[sd0]):'שומר '+SW[sd0]+' לכביש';
     if(!act.points.length && act.alt==null) return fb; }
   // "he keeps clear of you": the front aircraft asked
   if(a && act.sepYes){ a.sepQ=null; fb.kind='sayagain'; fb.reply='קיבלתי, תודה'; if(!act.points.length && act.alt==null) return fb; }
   // advanced: "X, פלוטו מזרח 123.85, להישמע" moves him to the other Pluto frequency
   if(ADV && a && act.unit && PFQ_BY[act.unit]){ var k=PFQ_BY[act.unit], cur=a.fq||this.secAt(a)||'W'; fb.kind='fqx';
-    if(k==='L'){ fb.ok=false; fb.msgs.push('ליבה לגובה גבוה. '+a.cs+' נשאר ב'+PFQ[cur].n+'.'); return fb; }
+    if(a.mil && k!=='L'){ fb.ok=false; fb.msgs.push('כלים צבאיים נשארים בליבה. '+a.cs+' לא עובר לפלוטו.'); fb.reply='אני צבאי, נשאר בליבה'; return fb; }
+    if(k==='L' && !a.mil){ fb.ok=false; fb.msgs.push('ליבה זה התדר הצבאי. '+a.cs+' אזרחי, נשאר ב'+PFQ[cur].n+'.'); return fb; }
     if(cur===k){ fb.ok=false; fb.msgs.push(a.cs+' כבר ב'+PFQ[k].n+'.'); fb.reply='אני כבר ב'+PFQ[k].n; return fb; }
     var sA=this.secAt(a), sN=this.secNext(a); if(sA!==k && sN!==k && sA!=null && sN!=null){ fb.ok=false; fb.msgs.push(a.cs+' עדיין לא מגיע ל'+PFQ[k].n+'. מעבירים ליד נקודת המעבר.'); return fb; }
     if(!act.freq || !freqEq(act.freq,PFQ[k].f)){ fb.ok=false; fb.msgs.push('בהעברה תן את התדר: "'+PFQ[k].n+' '+PFQ[k].f.replace(/0$/,'')+', להישמע".'); fb.reply='תדר?'; return fb; }
@@ -1370,10 +1423,12 @@ Engine.prototype.apply0=function(act){
     if(a.rules!=='ifr' && !joining){ rerr.push(a.cs+' לא בIFR ולא ביקש לעבור, אין צורך במגע מכ"מ'); }
     else {
       var code=this.sqShown(a)||(a.rules==='ifr'&&a.hasSq?a.sq:null);
-      if(act.radar.by==='sq'){ if(!code) rerr.push('ל'+a.cs+' אין זע"ט מוצג. בקש IDENT'); else if(act.radar.code && act.radar.code!==code) rerr.push('הזע"ט של '+a.cs+' הוא '+code+', לא '+act.radar.code); }
+      if(act.radar.by==='sq' && !code && !act.radar.code){ var ppq=act.points.length?act.points[0]:a.to, onq=ppq!=null && Math.hypot(a.x-g.P[ppq].x,a.y-g.P[ppq].y)/NM<=1.8, alq=!this.live().some(function(x){ return x!==a && x.state==='fly' && Math.hypot(x.x-a.x,x.y-a.y)/NM<3; }); if(onq && alq) act.radar.by='pos'; }
+      if(act.radar.by==='pos'){}
+      else if(act.radar.by==='sq'){ if(!code) rerr.push('ל'+a.cs+' אין זע"ט מוצג. בקש IDENT'); else if(act.radar.code && act.radar.code!==code) rerr.push('הזע"ט של '+a.cs+' הוא '+code+', לא '+act.radar.code); }
       else if(act.radar.by==='ident'){ if(a.identT==null || this.t-a.identT>90) rerr.push('לא ביקשת מ'+a.cs+' IDENT לפני מגע המכ"מ'); }
       else { var pp0=(act.radar.pos&&act.radar.pos.pt!=null)?act.radar.pos.pt:(act.points.length?act.points[0]:null), me5=this;
-        var onPt=pp0!=null && Math.hypot(a.x-g.P[pp0].x,a.y-g.P[pp0].y)/NM<=1.5, alone=!this.live().some(function(x){ return x!==a && x.state==='fly' && Math.hypot(x.x-a.x,x.y-a.y)/NM<3; });
+        var onPt=pp0!=null && Math.hypot(a.x-g.P[pp0].x,a.y-g.P[pp0].y)/NM<=1.8, alone=!this.live().some(function(x){ return x!==a && x.state==='fly' && Math.hypot(x.x-a.x,x.y-a.y)/NM<3; });
         if(onPt && alone) act.radar.by='pos';
         else if(onPt) rerr.push('יש עוד כלי ליד '+g.P[pp0].n+'. לפי מיקום מזהים רק כשאין עם מי להתבלבל. זע"ט או IDENT');
         else rerr.push('חסר לפי מה זיהית: "על פי זע"ט '+(code||'XXXX')+'", "לפי IDENT", או מיקום כשהוא בדיוק על הנקודה ("מגע מכ"מ '+g.P[a.to].n+'")'); }
@@ -1420,9 +1475,11 @@ Engine.prototype.apply0=function(act){
     if(a.rules==='ifr' && a.final==='haifa'){ fb.reply='כן, כבר ביקשתי. מחכה לאישור'; return fb; }
     fb.ok=false; fb.kind='remind'; fb.msgs.push(a.cs+' לא נוחת בחיפה ב-IFR, אין מה להזכיר לו.'); fb.reply='אני לא נוחת בחיפה, אולי התכוונת למישהו אחר?'; return fb; }
   // vectors: a heading, a lateral offset right of the route, direct to a point / back on the route
+  if(a && a.vec!=null && act.hdg==null && act.points.length && !act.rejoin && !act.direct) act.rejoin=true;
   if(act.hdg!=null || act.offset || ((act.rejoin||act.direct) && (a.vec!=null||a.off))){ did=true; var vr=[];
     if(a.train||a.jump){ fb.ok=false; fb.kind='vector'; fb.msgs.push('ל'+a.cs+' לא נותנים כיוון.'); return fb; }
-    if(act.hdg!=null){ a.vec=act.hdg; a.off=0; this.stats.vectors=(this.stats.vectors||0)+1; vr.push('טס '+('00'+act.hdg).slice(-3)); }
+    if(act.hdg!=null){ a.vec=act.hdg; a.off=0; this.stats.vectors=(this.stats.vectors||0)+1; vr.push((this.rand()<0.5?'לוקח ':'טס ')+('00'+act.hdg).slice(-3));
+      if(!act.reason && !act.dzInfo && !act.areaInfo && !act.traffic && !fb.whyOk){ a.whyAsk={t:this.t,n:0,q:'למה הכיוון? אני רוצה להמשיך בנתיב',q2:'עדיין בכיוון '+('00'+act.hdg).slice(-3)+', מה הסיבה?'}; fb.whyAsk=true; } }
     if(act.offset){ var onm=act.offset.nm||(a.rules==='ifr'?3:1.5); a.off=act.offset.side*onm; a.vec=null; this.stats.vectors=(this.stats.vectors||0)+1; vr.push((act.offset.side>0?'מימין':'משמאל')+' לנתיב '+onm+' מייל'); }
     if((act.rejoin||act.direct) && act.hdg==null && !act.offset){ var X=act.points.length?act.points[0]:a.to, chain=[a.to].concat(a.cleared), ix=chain.indexOf(X);
       if(ix<0 && a.plan.indexOf(X)>=0){ chain=chain.concat(a.plan.slice(0,a.plan.indexOf(X)+1)); ix=chain.indexOf(X); }
@@ -1474,7 +1531,16 @@ Engine.prototype.apply0=function(act){
     if(act.maxAlt==null) aerr.push('חסר גובה מרבי ('+cap+')'); else if(act.maxAlt>cap) aerr.push((a.allAreas?'הוא ביקש מרבי '+cap:'הגובה המרבי באזור '+ar.n+' הוא '+ar.hi)+', לא '+act.maxAlt);
     if(!act.halfHour) aerr.push('חסר "חצי שעה לעדכון"');
     if(a.base==='הרצליה' && !a.herzCoord) aerr.push('לפני אישור עבודה באזור של הרצליה מתאמים מול הרצליה ("מתאם, תתאם עם הרצליה את '+a.cs+' לאזור '+ar.n.replace('הרצליה ','')+'")');
+    var reqAreas=a.areas.slice();
     if(act.side){ var kp=a.areas.filter(function(k){ return DATA_AREAS[k].n.indexOf(act.side)>=0; }); if(kp.length){ a.areas=kp; if(kp.indexOf(a.area)<0){ a.area=kp[0]; var cc0=this.areaCenter(DATA_AREAS[a.area]); a.wx=cc0[0]; a.wy=cc0[1]; } } }
+    if(act.side && a.areas.length!==reqAreas.length){ a.gap=this.gapOf(a.areas); a.multi=a.areas.length>1; }
+    var hBusy=this.heliBusy(), meH=this, clash=[];
+    hBusy.forEach(function(hk){ meH.heliOvl(hk).forEach(function(k){ if(a.areas.indexOf(k)>=0 && clash.indexOf(k)<0) clash.push(k); }); });
+    if(clash.length){ var hn=hBusy.map(function(hk){ return HELI_AREAS[hk].n; }).filter(function(v,i,s){ return s.indexOf(v)===i; }).join(', ');
+      aerr.push(clash.map(function(k){ return DATA_AREAS[k].n; }).join(', ')+' חופף ל'+hn+' של מסוקים צבאיים. הם בעדיפות: לא לאשר את '+(clash.length>1?'האזורים האלה':'האזור הזה')+', ולהגיד לו למה ("מסוקים צבאיים בעדיפות")');
+      this.stats.heliClash=(this.stats.heliClash||0)+1; }
+    if(a.areas.length<reqAreas.length && !act.reason && !a.whyAsk){ var lost=reqAreas.filter(function(k){ return a.areas.indexOf(k)<0; }).map(function(k){ return DATA_AREAS[k].n; });
+      a.whyAsk={t:this.t,n:0,want:1e9,q:'למה לא '+lost.join(' ו')+'? ביקשתי את כולם',q2:'עדיין מבקש גם את '+lost.join(' ו')+', יש סיבה?'}; fb.whyAsk=true; }
     if(act.crossAlt) a.crossAlt=act.crossAlt;
     if(a.reqMax && act.maxAlt!=null && act.maxAlt<a.reqMax && act.maxAlt<=cap && !act.reason){ a.whyAsk={t:this.t,n:0,want:a.reqMax}; fb.whyAsk=true; }
     if(!a.received){ if(!act.qnh) aerr.push('חסר לחץ'); if(a.base==='הרצליה'){ if(act.squawk && act.squawk!==a.squawk){ (fb.sqNote=fb.sqNote||[]).push('באזורי הרצליה הקוד הוא קוד האזור ('+a.squawk+'), לא קוד של פלוטו.'); act.squawk=null; } } else if(!act.squawk && !a.mil) (fb.sqNote=fb.sqNote||[]).push('אישור עבודה ל'+a.cs+' בלי קוד כייל. בונוס: לתת קוד.'); }
@@ -1484,7 +1550,7 @@ Engine.prototype.apply0=function(act){
       fb.cross=a.crossRule==='appr'?'חציית נתיב באישורך בלבד':(a.crossRule==='alt'?'חציית נתיב מרבי '+a.crossAlt:null); }
     a.maxAlt=Math.min(act.maxAlt||cap,cap); a.workAlt=Math.max(ar.lo||800, a.maxAlt-500*Math.floor(this.rand()*2)); a.ok=true; a.awaiting=false; a.received=true; this.stats.area++;
     if(aerr.length){ this.stats.areaBad++; fb.ok=false; fb.kind='area'; fb.msgs.push('אישור עבודה ל'+a.cs+': '+aerr.join(', ')+'.'); }
-    fb.area={maxAlt:a.maxAlt}; act.alt=null; if(fb.whyAsk) fb.reply='למה לא מרבי '+fmtAlt(a.reqMax).replace(/^גובה /,'')+'? אני לא רואה סיבה'; }
+    fb.area={maxAlt:a.maxAlt}; act.alt=null; if(fb.whyAsk && !(a.whyAsk&&a.whyAsk.q)) fb.reply='למה לא מרבי '+fmtAlt(a.reqMax).replace(/^גובה /,'')+'? אני לא רואה סיבה'; }
   if(a.train && a.whyAsk && (act.reason || (act.maxAlt!=null && act.maxAlt>=a.whyAsk.want))){ a.whyAsk=null; if(!fb.reply) fb.reply='קיבלתי, תודה'; }
   // traffic information: "<cs> חוצה, 2500, באזור חדרה, קוראת <other>"
   if(act.traffic){
@@ -1690,6 +1756,7 @@ Engine.prototype.compose=function(a,act,fb){
     if(fb.handoff) s+=(/^(קיבלתי|רשמתי)$/.test(s)?' ':', ')+fb.handUnit+' '+(fb.handFreq?fmtFreq(fb.handFreq):'')+', להישמע';
     parts.push(s);
   }
+  if(fb.sideSay && parts.length) parts.push(fb.sideSay);
   if(fb.newDest) parts.push('משנה יעד ל'+fb.newDest);
   if(fb.cancelled) parts.unshift('שירותי IFR מבוטלים');
   if(fb.area) parts=[(this.rand()<0.5?'רשאי להתחיל עבודה':'קיבלתי, מתחיל עבודה')+', מרבי '+fmtAlt(fb.area.maxAlt)+(fb.cross?', '+fb.cross:'')+', חצי שעה לעדכון'].concat(fb.qnh?['לחץ '+qnhSay(fb.qnh)]:[]);
@@ -1721,8 +1788,11 @@ Engine.prototype.step=function(dt){
 
   alive.forEach(function(a){
     // a training flight given less than it asked, with no reason: keeps asking
-    if((a.train||a.agri) && a.whyAsk && a.whyAsk.n<3 && me.t-a.whyAsk.t>55 && me.radioFree()){ a.whyAsk.n++; a.whyAsk.t=me.t; a.awaiting=true; me.radio(a,a.say+', '+(a.whyAsk.n===1?'אפשר מרבי '+fmtAlt(a.whyAsk.want).replace(/^גובה /,'')+'? אין לי פה תנועה':'עדיין מבקש מרבי '+fmtAlt(a.whyAsk.want).replace(/^גובה /,'')+', יש סיבה?'),'call',{request:true}); }
+    if(a.whyAsk && a.whyAsk.n<3 && me.t-a.whyAsk.t>55 && me.radioFree()){ a.whyAsk.n++; a.whyAsk.t=me.t; a.awaiting=true; me.radio(a,a.say+', '+(a.whyAsk.q?(a.whyAsk.n===1?a.whyAsk.q:a.whyAsk.q2||a.whyAsk.q):a.whyAsk.n===1?'אפשר מרבי '+fmtAlt(a.whyAsk.want).replace(/^גובה /,'')+'? אין לי פה תנועה':'עדיין מבקש מרבי '+fmtAlt(a.whyAsk.want).replace(/^גובה /,'')+', יש סיבה?'),'call',{request:true}); }
     if(a.agri){ me.agriStep(a,dt); return; }
+    if(a.heli && a.hphase==='work'){ me.heliStep(a,dt); return; }
+    if(a.heli && !a.hphase && a.received && !a.hreq && !a.handed && me.radioFree() && me.t-(a.recvT||a.lastCallT||0)>8){ var HC=me.heliCenter(HELI_AREAS[a.heli.k]), dH=Math.hypot(HC[0]-a.x,HC[1]-a.y)/NM;
+      if(dH<14){ a.hreq=true; a.awaiting=true; me.radio(a,a.say+', '+pick(['מבקש גובה מרבי '+a.heli.max+' לאזור '+a.heli.say,'מבקש '+a.heli.say+', מרבי '+a.heli.max,'אבקש לעבוד ב'+a.heli.say+(a.heli.min?', '+a.heli.min+' עד '+a.heli.max:', מרבי '+a.heli.max)],me.rand),'call',{request:true}); } }
     if(a.train){ me.trainStep(a,dt); return; }
     if(a.jump){ me.jumpStep(a,dt); return; }
     // altitude
@@ -1953,7 +2023,7 @@ function localInterpret(text,g,live,ctx){
   // IFR words
   if(/(^|[\s,])(אידנט|איידנט|ident|אידנת|אי דנט)([\s,.]|$)/i.test(text)) pre.ident=true;
   if(/מגע\s*מכ["״']?מ|מגע מכמ|מגע מכם|מגע מכ"מ|radar contact/i.test(text)){ var rd={by:null,code:null,pos:null};
-    var mz=text.match(/(זע["״']?ט|זעט|זה["״']?ט|קוד|טרנספונדר)\s*(\d{4})?/); if(mz){ rd.by='sq'; rd.code=mz[2]||null; }
+    var mz=text.match(/(^|[\s,])(זע["״']?ט|זעט|זה["״']?ט|קוד|טרנספונדר)(?=[\s,]|\d|$)\s*(\d{4})?/); if(mz) mz=[mz[0],mz[2],mz[3]]; if(mz){ rd.by='sq'; rd.code=mz[2]||null; }
     if(/אידנט|איידנט|ident|אי דנט/i.test(text)){ rd.by=rd.by||'ident'; pre.ident=false; }
     text=text.replace(/(על פי|לפי)?\s*(זע["״']?ט|זעט|זה["״']?ט)\s*\d{0,4}/g,' ').replace(/(על פי|לפי)?\s*(אידנט|איידנט|ident|אי דנט)/ig,' ');
     var firstPt=function(s){ var ws=s.trim().split(/\s+/); for(var k=1;k<=Math.min(3,ws.length);k++){ var px=parseTx(ws.slice(0,k).join(' '),g,live); if(px.points.length){ var sub=ws.slice(0,k).join(' '), ix=s.indexOf(sub); return {pt:px.points[0],len:ix<0?sub.length:ix+sub.length}; } } var w0=ws[0]||''; var i0=s.indexOf(w0); return {pt:null,len:i0<0?0:i0+w0.length}; };
@@ -1963,11 +2033,14 @@ function localInterpret(text,g,live,ctx){
     else { var mo=text.match(/מעל\s*([^,]+)/); if(mo){ var fp2=firstPt(mo[1]); rd.pos={over:true,pt:fp2.pt}; text=text.replace(mo[0].slice(0,mo[0].length-mo[1].length)+mo[1].slice(0,fp2.len),' '); } }
     text=text.replace(/מגע\s*מכ["״']?מ|מגע מכמ|מגע מכם|radar contact/ig,' ').replace(/המשך מסלול|המשך/g,' ');
     pre.radar=rd; }
+  if(/סטטוס|סטאטוס|מה (ה)?מצב(ך|כם)?|מה איתך|מה אתכם|צנחנים באוויר\s*\?|יש צנחנים|כבר הצנחת|הצנחת\?|מתי (ה)?הצנחה|מתי אתה מצניח|כמה (זמן|דקות) (ל|עד )?(ה)?הצנחה|עוד כמה (זמן|דקות)|איפה אתה עומד/.test(text)) pre.jumpQ=true;
   if(/מוודא קשר עין|וודא קשר עין|אשר קשר עין|יש לך קשר עין|קשר עין\?/.test(text)){ pre.vmc=true; text=text.replace(/(מוודא|וודא|אשר|יש לך)?\s*קשר עין\??/g,' '); }
   if(/מבוטל|הופסק|מבטל את|ביטול טיסת/.test(text)){ pre.cancel=true; var mt=text.match(/(בשעה|שעה)\s*(\d{1,2})\s*[:.]?\s*(\d{2})/)||text.match(/(בשעה|שעה)\s*(\d{2})(\d{2})/); if(mt) pre.cancelTime=(+mt[2])*60+(+mt[3]); else { var hw=heTime(text.slice(text.search(/בשעה|שעה/)>=0?text.search(/בשעה|שעה/):0)); if(hw!=null) pre.cancelTime=hw; }
     text=text.replace(/(שירותי|שירות)?\s*(IFR|איי אף אר|אייפר|טיסת מכשירים)?\s*(מבוטלים|מבוטל|הופסקה|הופסק)/ig,' ').replace(/(בשעה|שעה)\s*\d{1,2}\s*[:.]?\s*\d{2}/,' '); }
   // vectors: heading, right of the route, direct, back on the route
-  var mh=text.match(/(טוס|פנה|תפנה|תטוס|הדרך|כיוון|אזימוט)\s*(ימינה|שמאלה)?\s*(ל?כיוון|לאזימוט|אזימוט|ב?אזימוט)?\s*(\d{3})(?!\d)/); if(mh){ var hv=+mh[4]; if(hv<=360){ pre.hdg=hv%360; text=text.replace(mh[0],' '); } }
+  var DW={'אפס':0,'אחת':1,'אחד':1,'שתיים':2,'שתים':2,'שניים':2,'שלוש':3,'שלושה':3,'ארבע':4,'ארבעה':4,'חמש':5,'חמישה':5,'שש':6,'שישה':6,'שבע':7,'שבעה':7,'שמונה':8,'תשע':9,'תשעה':9}, DWR='(אפס|אחת|אחד|שתיים|שתים|שניים|שלושה|שלוש|ארבעה|ארבע|חמישה|חמש|שישה|שש|שבעה|שבע|שמונה|תשעה|תשע)';
+  text=text.replace(new RegExp('(טוס|פנה|תפנה|תטוס|כיוון|אזימוט|קח|תיקח|תקח|קחי)\\s*(כיוון\\s*)?'+DWR+'\\s+'+DWR+'\\s+'+DWR+'(?=[\\s,.]|$)'),function(m0,v,k,d1,d2,d3){ return v+' '+(k||'')+DW[d1]+''+DW[d2]+''+DW[d3]; });
+  var mh=text.match(/(טוס|פנה|תפנה|תטוס|הדרך|כיוון|אזימוט|קח|תיקח|תקח|קחי|לקחת|תעלה על|עלה על)\s*(ימינה|שמאלה)?\s*(ל?כיוון|לאזימוט|אזימוט|ב?אזימוט|את)?\s*(\d{3}|\d\s\d\s\d)(?!\d)/); if(mh) mh[4]=mh[4].replace(/\s/g,''); if(mh){ var hv=+mh[4]; if(hv<=360){ pre.hdg=hv%360; text=text.replace(mh[0],' '); } }
   var mof=text.match(/((\d+(\.\d)?)\s*(מייל|מיל|מילים|מיילים)\s*)?(מימין|ימינה|משמאל|שמאלה)\s*(ל|מ)?\s*(ה)?(נתיב|מסלול|ציר)(\s*(\d+(\.\d)?)\s*(מייל|מיל|מילים|מיילים))?/);
   if(mof){ pre.offset={side:/ימין|ימינה/.test(mof[5])?1:-1, nm:mof[2]?+mof[2]:(mof[10]?+mof[10]:null)}; text=text.replace(mof[0],' ').replace(/(טוס|המשך|הישאר|תטוס)\s*$/,' '); }
   if(/חזור\s*(ל|אל)?\s*(ה)?(נתיב|מסלול|ציר)|הצטרף\s*(ל|מחדש ל)?\s*(ה)?(נתיב|מסלול)|חזרה לנתיב|על הנתיב/.test(text)){ pre.rejoin=true; text=text.replace(/חזור\s*(ל|אל)?\s*(ה)?(נתיב|מסלול|ציר)|הצטרף\s*(ל|מחדש ל)?\s*(ה)?(נתיב|מסלול)|חזרה לנתיב|על הנתיב/,' '); }
@@ -1987,9 +2060,12 @@ function localInterpret(text,g,live,ctx){
   var ovt=text.match(/(רשאי\s*לעקוף|מאשר\s*לעקוף|עקוף|תעקוף|לעקוף)\s*(את)?\s*(.*?)\s*(ממערב|ממזרח|מצפון|מדרום)\s*(ל\S*\s*(ה)?(חוף|כביש|נתיב)?)?\s*(ב?שמירת\s*הפרדה|ו?שמור\s*הפרדה|תשמור\s*הפרדה)?/);
   if(ovt){ pre.overtake={side:{'ממערב':'W','ממזרח':'E','מצפון':'N','מדרום':'S'}[ovt[4]], who:ovt[3], sep:!!ovt[8]}; text=text.replace(ovt[0],' '); }
   if(/(הוא|הם)?\s*(מפריד|שומר|יפריד|ישמור)\s*(הפרדה\s*)?(ממך|ממכם)/.test(text)){ pre.sepYes=true; text=text.replace(/(הוא|הם)?\s*(מפריד|שומר|יפריד|ישמור)\s*(הפרדה\s*)?(ממך|ממכם)/,' '); }
+  text=text.replace(/מגידו\s*(אלף|אל|A)(?=[\s,.']|$)/g,"מגידו א'").replace(/מגידו\s*(בית|בי|בת|בט|B)(?=[\s,.']|$)/g,"מגידו ב'");
+  var mgu=text.match(/(אזור(י)?\s*)?מגידו\s*([אב]['׳]?)?\s*(מערב|מזרח)?\s*(בשימוש|פעיל|פעילים|תפוס|תפוסים|עובד|עובדים|סגור|סגורים)/);
+  if(mgu){ pre.areaInfo=true; pre.reason=true; text=text.replace(mgu[0],' '); }
   var mgk=text.match(/(שמור|תשמור|הישאר|תישאר|רק|עבוד|תעבוד|רשאי[ת]?\s*(להתחיל|לבצע)?\s*עבודה)\s*(ב|באזור|באזורי)?\s*(מגידו\s*)?(מערב|מזרח)\s*([אב])?['׳]?(?=[\s,.]|$)/) || text.match(/(שמור|תשמור|הישאר|תישאר|רק|עבוד|תעבוד)?\s*(ב|באזור|באזורי)?\s*(מגידו)\s*([אב])['׳]?\s*(מערב|מזרח)/);
   if(mgk){ var sd=/מערב/.test(mgk[0])?'מערב':'מזרח', lt=(mgk[0].match(/(^|\s)([אב])['׳]?(\s|$)/)||mgk[0].match(/(מערב|מזרח)\s*([אב])/)||[])[2]; pre.side=lt?lt+' '+sd:sd; if(/רשאי/.test(mgk[0])) text=text.replace(/(מגידו\s*)?(מערב|מזרח)\s*([אב])?['׳]?/,' '); else text=text.replace(mgk[0],' '); }
-  if(/בגלל|כי יש|יש תנועה|תנועה ב|עומס|נתיב|צונחים|הבונים|IFR|איי אף אר/.test(text)) pre.reason=true;
+  if(/בגלל|כי יש|יש תנועה|תנועה ב|עומס|נתיב|צונחים|הבונים|IFR|איי אף אר|מתנגש|מתנגשת|התנגשות|תשתית|מסוק|בעדיפות|עדיפות|בתיעדוף|תיעדוף|בשימוש|פעיל|תמונת עולם|קווי מתח|אנטנ/.test(text)) pre.reason=true;
   var msd=text.match(/(הישאר|תישאר|נשאר|רק|עבוד|תעבוד)\s*(ב|באזור|באזורי|בצד|בצד ה|באזורים)?\s*(ה)?(מערבי(ים)?|מערב|מזרחי(ים)?|מזרח)/); if(msd){ pre.side=/מערב/.test(msd[4])?'מערב':'מזרח'; text=text.replace(msd[0],' '); }
   // crossing the route between two areas: "חציית נתיב באישורי בלבד" / "חציית נתיב מרבי 1000" / "רשאי לחצות"
   var XW='(ב?חצי[י]?ת|ב?חצי[י]?ה|ב?חציות|ב?חצית|ב?מעבר|ב?חציאת)\\s*(את\\s*)?(ה)?(נתיב|נתיבים|כביש|ציר)';
@@ -2028,8 +2104,8 @@ function localInterpret(text,g,live,ctx){
     if(nums.some(function(x){ var d=dupless(x.replace(/[.,]0*$/,'')); return d.length>=2 && d===want; })) act.freq=String(FREQ[unitIn]); }
   if(act.freq && (/עבור|תעבור|להתראות|להשמע|להישמע|תדר/.test(n) || unitIn)) act.handoff=true;
   act.unit=unitIn;
-  ['contClimb','ident','radar','vmc','cancel','cancelTime','areaOk','halfHour','hdg','offset','rejoin','direct','drop','dzInfo','passInfo','side','crossAlt','areaInfo','remind','keep','reason','csSide','coast','overtake','sepYes','crossOnly','crossGo'].forEach(function(k){ if(pre[k]!=null && pre[k]!==false) act[k]=pre[k]; });
-  if(act.areaOk || (act.halfHour && tx.alt!=null)){ act.maxAlt=tx.alt; act.alt=null; act.points=[]; }
+  ['contClimb','ident','radar','vmc','cancel','cancelTime','areaOk','halfHour','hdg','offset','rejoin','direct','drop','dzInfo','passInfo','side','crossAlt','areaInfo','remind','keep','reason','csSide','coast','overtake','sepYes','crossOnly','crossGo','jumpQ'].forEach(function(k){ if(pre[k]!=null && pre[k]!==false) act[k]=pre[k]; });
+  if(act.areaOk || (act.halfHour && tx.alt!=null) || (tx.alt!=null && !act.points.length && /(^|\s)(מרבי|מירבי|מקסימום|מקס|מקסימלי)(\s|$)/.test(text))){ act.maxAlt=tx.alt; act.alt=null; act.points=[]; }
   else if(pre.maxWord && tx.alt!=null){ act.maxAlt=tx.alt; act.alt=null; }
   if(act.overtake){ var ow=norm(act.overtake.who||''), owr=live.filter(function(x){ return x!==act.ac && ow && (ow.indexOf(norm(x.cs))>=0 || (x.say && ow.indexOf(norm(x.say))>=0) || (x.name && ow.indexOf(norm(x.name))>=0)); })[0];
     if(!owr && act.ac){ var tw=parseTx(act.overtake.who||'',g,live); if(tw.ac && tw.ac!==act.ac) owr=tw.ac; } act.overtake.other=owr||null; act.points=[]; act.alt=null; }
@@ -2093,7 +2169,7 @@ var SVGNS='http://www.w3.org/2000/svg';
 function el(tag,attrs,parent){ var e=document.createElementNS(SVGNS,tag); for(var k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
 function lsGet(k,d){ try{ var v=localStorage.getItem(k); return v==null?d:v; }catch(e){ return d; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-var VERSION='גרסה 4.31 · 17.12';
+var VERSION='גרסה 4.32 · 18.12';
 if(/netlify\.app$/.test(location.hostname)) document.body.classList.add('netlify');
 DATA_AREAS=DATA.areas||[];
 var g=new Graph(buildNet(DATA)), eng=null, mode='home', diff=lsGet('cvfr_diff','medium'), running=false, paused=false;
@@ -2129,6 +2205,9 @@ g.P.forEach(function(p,i){
 // training areas: outline and label (simulations and CVFR study map)
 (DATA.areas||[]).forEach(function(ar){ el('path',{d:'M'+ar.pts.map(function(q){return q[0]+' '+q[1];}).join('L')+'Z','class':'tarea'},$('gAreas')); var c=ar.pts.reduce(function(s,q){ return [s[0]+q[0]/ar.pts.length,s[1]+q[1]/ar.pts.length]; },[0,0]), t=el('text',{x:c[0],y:c[1],'class':'tlab'},$('gAreas'));
   t.textContent=ar.n.replace('הרצליה ','').replace('מגידו א מזרח','א מז').replace('מגידו א מערב','א מע').replace('מגידו ב מזרח','ב מז').replace('מגידו ב מערב','ב מע')+' '+(ar.lo?ar.lo/1000+'-':'')+ar.hi/1000; areaLabs.push(t); });
+var heliEls=HELI_AREAS.map(function(H){ var pth=el('path',{d:'M'+H.pts.map(function(q){return q[0]+' '+q[1];}).join('L')+'Z','class':'harea'},$('gAreas')), tl=el('text',{x:H.lab[0],y:H.lab[1],'class':'tlab hlab'},$('gAreas'));
+  tl.textContent=H.n+' '+(H.low?H.low/1000+' / '+H.lo/1000+'-'+H.hi/1000:H.hi/1000); areaLabs.push(tl); return pth; });
+function heliDraw(){ var busy=(eng&&(mode==='sim'||mode==='guided'))?eng.live().filter(function(x){ return x.heli && x.hphase==='work'; }).map(function(x){ return x.heli.k; }):[]; heliEls.forEach(function(e,i){ e.setAttribute('class','harea'+(busy.indexOf(i)>=0?' hot':'')); }); }
 var dzC=null, dzL=null; if(TRACK!=='intro'){ dzC=el('circle',{cx:DZ.x,cy:DZ.y,r:DZ.r*NM,'class':'dz'},$('gAreas')); dzL=el('text',{x:DZ.x,y:DZ.y+DZ.r*NM+9,'class':'tlab dzlab'},$('gAreas')); dzL.textContent='הבונים'; areaLabs.push(dzL); }
 function dzDraw(){ if(!dzC) return; var ph=(eng&&(mode==='sim'||mode==='guided'))?eng.dzActive():null; dzC.setAttribute('class','dz'+(ph==='jumpers'?' hot':(ph?' busy':''))); dzL.textContent=ph==='jumpers'?'הבונים · צנחנים באוויר':(ph?'הבונים · פעיל':'הבונים'); }
 extraScale.push(function(k){ areaLabs.forEach(function(t){ t.setAttribute('font-size',(7.5*k).toFixed(2)); t.style.strokeWidth=(2*k)+'px'; }); });
@@ -2664,7 +2743,7 @@ function render(){
   var sl={}; if(selId) sl[selId]=1;
   var n=drawList(eng.ac.map(viewOf).concat((eng.fx||[]).map(function(f){ return {id:f.id,cs:f.cs,x:f.x,y:f.y,hdg:f.hdg,alt:f.alt,arrow:'',spd:f.speed,trail:f.trail,ifr:!!f.big,fx:true}; })),sl);
   $('score').textContent=mode==='sim'?eng.score:''; $('clock').textContent=clockStr(Math.max(0,SIM_LEN-eng.t)); $('traffic').textContent=n+' כלים';
-  dzDraw(); var hm=eng.clockFn(); $('wall').textContent=String(Math.floor(hm/60)).padStart(2,'0')+':'+String(hm%60).padStart(2,'0'); $('qnhv').textContent=eng.qnh;
+  dzDraw(); heliDraw(); var hm=eng.clockFn(); $('wall').textContent=String(Math.floor(hm/60)).padStart(2,'0')+':'+String(hm%60).padStart(2,'0'); $('qnhv').textContent=eng.qnh;
 }
 var last=performance.now(), predT=0;
 function loop(now){
@@ -2878,6 +2957,8 @@ var Duo=(function(){
   // the pilot flies the aircraft by tapping what he was told: code, points, altitude. The tool suggests the likely answers.
   var snap=null, selAc=null, snapT=null, prompt=null;
   function sugOf(a){ var s={}, lim=eng.limit(a), ifr=a.rules==='ifr';
+    if(a.heli && a.hreq){ s.train='req'; s.maxAlt=a.heli.max; }
+    if(a.heli && a.outAsk && a.hphase==='work') s.pend='heliout';
     if(a.train){ s.train=a.phase; s.maxAlt=DATA_AREAS[a.area]?DATA_AREAS[a.area].hi:null; if(a.needRoute && a.phase==='req'){ var rp=(g.path(a.start,a.gate,{rules:'vfr'})||[]).slice(1); if(rp.length) s.pts=[rp]; s.alt=[g.alt(a.start,rp[0])||1500]; } }
     else if(a.jump){ s.jump=a.phase; }
     else { var p=g.path(lim,a.dest,a), main=p?p.slice(1,3):[]; s.pts=[]; if(main.length) s.pts.push(main);
@@ -3337,7 +3418,7 @@ var Study=(function(){
   function ctrLearn(){ resetView(); state='read'; fitAll(); hiClear(); CTRS.forEach(function(c){ ctrRing(c); ctrName(c,c.n+' · '+FREQ[c.n]+' · '+c.alt); });
     P.innerHTML=backRow('טבלת CTR')+'<div class="tip">הגובה הוא הגבול העליון של ה-CTR, מהקרקע או מפני הים, ב-QNH.</div><table class="ctab"><tr><th>CTR</th><th>תדר</th><th>גובה עליון</th></tr>'+
       CTRS.map(function(c){ return '<tr><td><b>'+esc(c.n)+'</b>'+(c.note?'<small>'+esc(c.note)+'</small>':'')+'</td><td class="n">'+FREQ[c.n]+'</td><td class="n">'+c.alt+'</td></tr>'; }).join('')+
-      '<tr><td><b>חגב דרומי</b><small>יב"א 509, לא CTR</small></td><td class="n">'+FREQ['חגב דרומי']+'</td><td class="n">–</td></tr>'+(ADV?['W','E','L'].map(function(k){ return '<tr><td><b>'+PFQ[k].n+'</b><small>'+(k==='L'?'גובה גבוה':k==='W'?'החוף, מדרום לחיפה ועד ואדי ערה':'הגליל, העמק והבקעה')+'</small></td><td class="n">'+PFQ[k].f+'</td><td class="n">–</td></tr>'; }).join(''):'')+'</table><div class="rsrc">מקור: מפת CVFR ופרק א׳-07, פמ״ת 1/26</div>';
+      '<tr><td><b>חגב דרומי</b><small>יב"א 509, לא CTR</small></td><td class="n">'+FREQ['חגב דרומי']+'</td><td class="n">–</td></tr>'+(ADV?['W','E','L'].map(function(k){ return '<tr><td><b>'+PFQ[k].n+'</b><small>'+(k==='L'?'התדר הצבאי: כל הכלים הצבאיים':k==='W'?'החוף, מדרום לחיפה ועד ואדי ערה':'הגליל, העמק והבקעה')+'</small></td><td class="n">'+PFQ[k].f+'</td><td class="n">–</td></tr>'; }).join(''):'')+'</table><div class="rsrc">מקור: מפת CVFR ופרק א׳-07, פמ״ת 1/26</div>';
     bindBack(); }
   // ----- TMA (advanced): the Ben Gurion TMA sectors as printed on the CVFR chart, lower - upper limit
   var TMAS=[{"n":"מעל הים, מערבה","k":"LLBG APP","lo":3000,"hi":9000,"lab":[515,1720],"pts":[[722.3,1404.7],[574.2,1404.7],[423.8,1891.8],[550.8,1892.4],[722.3,1404.7]]},{"n":"מעל הים מול נתניה","k":"TMA/APP","lo":2500,"hi":8000,"lab":[700,1540],"pts":[[815.8,1442.2],[722.3,1404.7],[629.1,1669.7],[737.3,1677.7],[815.8,1442.2]]},{"n":"השרון","k":"TMA/APP","lo":2500,"hi":8000,"lab":[840,1470],"pts":[[903.9,1477.6],[815.8,1442.2],[737.3,1677.7],[814.3,1685.8],[864.6,1678.9],[869.5,1619.4],[903.9,1477.6]]},{"n":"טירה, כוכב יאיר","k":"LLBG APP","lo":0,"hi":9000,"lab":[940,1520],"pts":[[986.3,1521.1],[903.9,1477.6],[869.5,1619.4],[864.6,1678.9],[983.7,1707.8],[986.3,1521.1]]},{"n":"השומרון","k":"TMA","lo":6000,"hi":9000,"lab":[1100,1830],"pts":[[1160.7,1613.0],[986.3,1521.1],[984.1,1707.9],[966.4,1911.4],[1015.1,2025.5],[1123.7,2104.7],[1160.4,2113.0],[1160.7,1613.0]]},{"n":"בקעת הירדן","k":"TMA","lo":6000,"hi":10000,"lab":[1460,1900],"pts":[[1160.4,2113.0],[1536.7,2189.2],[1554.2,1810.2],[1160.7,1613.0],[1160.4,2113.0]]},{"n":"ראש העין","k":"TMA/APP","lo":2000,"hi":9000,"lab":[935,1715],"pts":[[854.2,1914.9],[1015.1,2025.5],[966.4,1911.4],[983.7,1707.8],[864.6,1678.9],[854.2,1914.9]]},{"n":"גוש דן","k":"TMA/APP","lo":2000,"hi":8000,"lab":[745,1760],"pts":[[657.5,1892.9],[751.4,1901.8],[854.2,1914.9],[864.6,1678.9],[814.3,1685.8],[738.0,1677.8],[657.5,1892.9]]},{"n":"מעל הים מול תל אביב","k":"TMA/APP","lo":1200,"hi":8000,"lab":[650,1690],"pts":[[550.8,1892.4],[657.5,1892.9],[738.0,1677.8],[629.1,1669.7],[550.8,1892.4]]}]; TMAS.forEach(function(m){ m.w=m.k; });
