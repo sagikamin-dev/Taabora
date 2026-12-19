@@ -446,6 +446,7 @@ body:not(.adv) .adv-only{display:none}
     <label class="sw">הקלדה במקום דיבור<input type="checkbox" id="optTyping"></label>
     <label class="sw">לחיצה להתחלה, לחיצה לשליחה<input type="checkbox" id="optTap"></label>
     <label class="sw">אפקט קשר על הקולות<input type="checkbox" id="optFx"></label>
+    <label class="sw">מסוקים בסימולציות<input type="checkbox" id="optHeli"></label>
     <label class="sw"><span>הקלטת השידורים שלי לתחקור<br><small class="msg">הכלי בודק לבד אם הטלפון מאפשר. אם לא, אין הקלטה וכל השאר עובד.</small></span><input type="checkbox" id="optRec"></label>
     <div class="field"><span class="lbl">כתובת שרת AI</span><input id="srvUrl" placeholder="https://....workers.dev" autocomplete="off"></div>
     <div class="field"><span class="lbl">קוד גישה</span><input id="srvCode" placeholder="אם הוגדר" autocomplete="off"></div>
@@ -821,19 +822,19 @@ function freqEq(a,b){ return a!=null && b!=null && Math.abs(parseFloat(a)-parseF
 // min: never fewer aircraft than this. max7: chance the cap goes one higher for a while. ifr/train: share of IFR and training flights.
 // swap: chance an aircraft asks to switch IFR<->CVFR mid route (hard only)
 var DIFF={
-  easy:  {min:4, max:4, ramp:480, spawn:[75,125], len:34, seed:0.12, mil:0.2,  bust:0.03, events:0.05, ifr:0.12, train:0.1, swap:0, gap:12, rbx:0},
-  mild:  {min:4, max:5, ramp:480, spawn:[55,95],  len:30, seed:0.22, mil:0.22, bust:0.06, events:0.25, ifr:0.18, train:0.12, swap:0, gap:10, rbx:0},
-  medium:{min:4, max:6, max7:0.1, ramp:420, spawn:[45,80], len:28, seed:0.3, mil:0.25, bust:0.08, events:0.45, ifr:0.22, train:0.14, swap:0, gap:9, rbx:0.05, settle:90},
-  hard:  {min:5, max:8, ramp:360, spawn:[25,45], len:24, seed:0.6,  mil:0.3,  bust:0.16, events:1.0, ifr:0.3, train:0.15, swap:0.9, gap:6, rbx:0.12, settle:150},
-  expert:{min:6, max:10, ramp:300, spawn:[16,30], len:22, seed:0.75, mil:0.3, bust:0.22, events:1.4, ifr:0.35, train:0.15, swap:1.3, gap:4, rbx:0.18, settle:180}
+  easy:  {min:4, max:4, ramp:480, spawn:[75,125], len:34, seed:0.12, mil:0.2,  bust:0.01, events:0.05, ifr:0.12, train:0.1, swap:0, gap:12, rbx:0},
+  mild:  {min:4, max:5, ramp:480, spawn:[55,95],  len:30, seed:0.22, mil:0.22, bust:0.02, events:0.25, ifr:0.18, train:0.12, swap:0, gap:10, rbx:0},
+  medium:{min:4, max:6, max7:0.1, ramp:420, spawn:[45,80], len:28, seed:0.3, mil:0.25, bust:0.03, events:0.45, ifr:0.22, train:0.14, swap:0, gap:9, rbx:0.02, settle:90},
+  hard:  {min:5, max:8, ramp:360, spawn:[25,45], len:24, seed:0.6,  mil:0.3,  bust:0.04, events:1.0, ifr:0.3, train:0.15, swap:0.9, gap:6, rbx:0.03, settle:150},
+  expert:{min:6, max:10, ramp:300, spawn:[16,30], len:22, seed:0.75, mil:0.3, bust:0.05, events:1.4, ifr:0.35, train:0.15, swap:1.3, gap:4, rbx:0.04, settle:180}
 };
 // adaptive: moves between these levels by how the last stretch went
 // advanced: no easy levels; each level busier than the same level in basic
 if(ADV){ // each level is what the next one up used to be
-  DIFF.medium={min:6, max:9, ramp:300, spawn:[20,38], len:22, seed:0.7, mil:0.3, bust:0.2, events:1.3, ifr:0.33, train:0.15, swap:1.2, gap:5, rbx:0.16, settle:120};
-  DIFF.hard={min:7, max:12, ramp:240, spawn:[12,24], len:20, seed:0.85, mil:0.3, bust:0.26, events:1.8, ifr:0.38, train:0.15, swap:1.6, gap:3, rbx:0.22, settle:150};
-  DIFF.expert={min:9, max:14, ramp:200, spawn:[8,16], len:18, seed:0.95, mil:0.3, bust:0.3, events:2.3, ifr:0.4, train:0.16, swap:2, gap:2, rbx:0.26, settle:150};
-  DIFF.extreme={min:11, max:17, ramp:160, spawn:[6,12], len:16, seed:1.0, mil:0.3, bust:0.34, events:2.8, ifr:0.42, train:0.17, swap:2.4, gap:1.5, rbx:0.3, settle:150};
+  DIFF.medium={min:6, max:9, ramp:300, spawn:[20,38], len:22, seed:0.7, mil:0.3, bust:0.04, events:1.3, ifr:0.33, train:0.15, swap:1.2, gap:5, rbx:0.03, settle:120};
+  DIFF.hard={min:7, max:12, ramp:240, spawn:[12,24], len:20, seed:0.85, mil:0.3, bust:0.05, events:1.8, ifr:0.38, train:0.15, swap:1.6, gap:3, rbx:0.035, settle:150};
+  DIFF.expert={min:9, max:14, ramp:200, spawn:[8,16], len:18, seed:0.95, mil:0.3, bust:0.06, events:2.3, ifr:0.4, train:0.16, swap:2, gap:2, rbx:0.04, settle:150};
+  DIFF.extreme={min:11, max:17, ramp:160, spawn:[6,12], len:16, seed:1.0, mil:0.3, bust:0.06, events:2.8, ifr:0.42, train:0.17, swap:2.4, gap:1.5, rbx:0.04, settle:150};
   DIFF.easy=DIFF.medium; DIFF.mild=DIFF.medium; }
 var ADAPT_LV=ADV?['medium','hard','expert','extreme']:['easy','mild','medium','hard','expert'], ADAPT_SAY={easy:'קל',mild:'רגוע',medium:'בינוני',hard:'קשה',expert:'מומחה',extreme:'קיצוני'};
 // IFR traffic: airliners. spoken callsign = company name + flight number
@@ -907,7 +908,7 @@ Engine.prototype.aheadCvfr=function(x,y,hdg){ var g=this.g, best=null, bd=1e9, f
   return best!=null?best:this.nearCvfr(x,y); };
 Engine.prototype.forceVfr=function(a){ if(a.rules!=='ifr') return null; var g=this.g, me=this, nx=this.aheadCvfr(a.x,a.y,a.hdg), vend=null, bl=1e9, wantU=a.final==='haifa'?'חיפה':this.handUnit(a);
   g.ends.forEach(function(e){ var p=g.path(nx,e,{}); if(!p) return; var L=g.pathLen(p)+(me.handUnit({dest:e})===wantU?0:25); if(L<bl){ bl=L; vend=e; } });
-  a.rules='vfr'; a.pending=null; a.vmcAsked=false; a.final=null; a.from=null; a.sx=a.x; a.sy=a.y; a.prog=0; if(vend!=null) a.dest=vend; a.coord=false; a.coordNeed=false; a.swapT=this.t; a.received=true; a.needId=false;
+  a.rules='vfr'; a.assigned=null; a.pending=null; a.vmcAsked=false; a.final=null; a.from=null; a.sx=a.x; a.sy=a.y; a.prog=0; if(vend!=null) a.dest=vend; a.coord=false; a.coordNeed=false; a.swapT=this.t; a.received=true; a.needId=false;
   if(!a.squawk) a.squawk=a.hasSq?a.sq:null; a.to=nx; a.cleared=[]; var pv=g.path(nx,a.dest,a); a.plan=pv?pv.slice(1):[]; var al=a.plan.length?g.alt(nx,a.plan[0]):null; a.assigned=al||2500;
   this.stats.cancel=(this.stats.cancel||0)+1; return nx; };
 Engine.prototype.nearCvfr=function(x,y){ var g=this.g, best=null, bd=1e9; g.P.forEach(function(p,i){ if(p.L==='ifr') return; var d=Math.hypot(p.x-x,p.y-y); if(d<bd){ bd=d; best=i; } }); return best; };
@@ -944,6 +945,7 @@ Engine.prototype.planFlight=function(mil){
 };
 // published altitude for the leg the aircraft is on
 Engine.prototype.pubAlt=function(a){ var al=a.from!=null? this.g.alt(a.from,a.to) : null; return al || (a.plan.length? this.g.alt(a.to,a.plan[0]) : null) || a.alt; };
+Engine.prototype.errOk=function(p){ if(!p || this.t-(this._errT==null?-1e9:this._errT)<150) return false; if(this.rand()<p){ this._errT=this.t; return true; } return false; };
 Engine.prototype.target=function(a){ var bq=(a.qnhBust && this.t-a.qnhBust.t>30)?-(+a.qnhBust.wrong - +a.qnhBust.right)*10:0; return this.target0(a)+bq; };
 Engine.prototype.target0=function(a){ if(a.bust!=null) return a.bust; if(a.assigned!=null) return a.assigned; if(a.rules==='ifr') return a.alt; return this.pubAlt(a); };
 Engine.prototype.left=function(a){ return a.to===a.dest?1:1+a.cleared.length+a.plan.length; };
@@ -976,7 +978,7 @@ Engine.prototype.spawn=function(){
   if(this.opts.ifrOff!==true && kr<d.ifr){ var ia=(this.rand()<0.25?this.spawnHaifaDep():null)||this.spawnIfr(); if(ia) return ia; }
   else if(kr<d.ifr+d.train && DATA_AREAS.length){ var ta=this.spawnTrain(); if(ta) return ta; }
   else if(kr<d.ifr+d.train+(d.agri!=null?d.agri:0.07) && this.diff!=='easy'){ var ga=this.spawnAgri(); if(ga) return ga; }
-  else if(kr<d.ifr+d.train+(d.agri!=null?d.agri:0.07)+(d.heli!=null?d.heli:0.06) && this.diff!=='easy' && !this.opts.noHeli){ var gh=this.spawnHeli(); if(gh) return gh; }
+  else if(kr<d.ifr+d.train+(d.agri!=null?d.agri:0.07)+(d.heli!=null?d.heli:0.1) && this.diff!=='easy' && !this.opts.noHeli){ var gh=this.spawnHeli(); if(gh) return gh; }
   var mil=this.rand()<d.mil, best=null, want=this.rand()<d.seed && this.live().length>0;
   for(var k=0;k<14;k++){
     var plan=this.planFlight(mil); if(!plan) continue;
@@ -1454,6 +1456,7 @@ Engine.prototype.apply0=function(act){
   if(act.ident){ did=true; a.identT=this.t; this.emit('ident',{ac:a}); fb.answer=this.rand()<0.5?'IDENT':'מפעיל IDENT';
     if(!act.radar && !act.points.length && act.alt==null) return (fb.reply=fb.answer, fb); }
   // radar contact (IFR, or a CVFR flight joining IFR): identified by squawk or IDENT, where he is, the route on, the pressure
+  if(act.radar && a.ifrDep && a.rules!=='ifr' && !a.pending){ var bxf=null, bxd=1e9; g.xfer.forEach(function(x){ var P0=g.P[x.v], dd=Math.hypot(P0.x-a.x,P0.y-a.y); if(dd<bxd){ bxd=dd; bxf=x; } }); if(!bxf) bxf={i:g.byName['ATLIT'],v:g.byName['מחלף דרום']}; a.pending={type:'toifr',xf:bxf}; a.swapAsked=true; }
   if(act.radar){ did=true; var rerr=[], joining=a.pending&&a.pending.type==='toifr';
     if(a.rules!=='ifr' && !joining){ rerr.push(a.cs+' לא בIFR ולא ביקש לעבור, אין צורך במגע מכ"מ'); }
     else {
@@ -1495,7 +1498,7 @@ Engine.prototype.apply0=function(act){
     if(act.points.length && g.P[act.points[0]].L==='ifr') cerr.push('אחרי הביטול נותנים הוראת CVFR, לנקודות CVFR');
     g.ends.forEach(function(e){ var p=g.path(vfirst,e,{}); if(!p) return; var L=g.pathLen(p)+(me4.handUnit({dest:e})===wantU?0:25); if(L<bl2){ bl2=L; vend=e; } });
     if(!act.points.length) cerr.push('חסרה הוראת הטיסה הבאה, למשל "'+fmtAlt(g.alt(xf.v,(g.path(xf.v,vend,{})||[0,0])[1])||1500)+' '+g.P[xf.v].n+'"');
-    a.rules='vfr'; a.pending=null; a.vmcAsked=false; a.final=null; a.from=null; a.sx=a.x; a.sy=a.y; a.prog=0; a.dest=vend!=null?vend:a.dest; a.coord=false; a.coordNeed=false; a.swapT=this.t; a.received=true;
+    a.rules='vfr'; a.assigned=null; a.pending=null; a.vmcAsked=false; a.final=null; a.from=null; a.sx=a.x; a.sy=a.y; a.prog=0; a.dest=vend!=null?vend:a.dest; a.coord=false; a.coordNeed=false; a.swapT=this.t; a.received=true;
     if(!a.squawk) a.squawk=a.hasSq?a.sq:null;
     a.to=vfirst; a.cleared=act.points.slice(1).filter(function(p){ return g.P[p].L!=='ifr'; }); var pv=g.path(this.limit(a),a.dest,a); a.plan=pv?pv.slice(1):[];
     if(act.points.length){ fb.ackParts.push({pts:[a.to].concat(a.cleared)}); act.points=[]; }
@@ -1642,7 +1645,7 @@ Engine.prototype.apply0=function(act){
         a.pending={type:'pref',ctrl:{points:act.points.slice(),alt:act.alt,legAlts:act.legAlts},pref:(k0>=0?[from0]:[]).concat(pref),show:pref,prefAlt:prefAlt,t:this.t}; a.query=null;
         fb.kind='pref'; fb.ac=a; fb.msgs.push(a.cs+' מעדיף דרך '+pn0+'. שני הנתיבים סבירים, ואתה מחליט: "חיובי" או "שלילי" עם סיבה.');
         fb.reply=pick(['פלוטו, אני אשמח לטוס דרך '+pn0,'אפשר לקבל דרך '+pn0+'? זה יותר קצר לי','אם זה אפשרי, אני מעדיף דרך '+pn0,g.P[rest0[0]].n+'? אני דווקא אשמח לטוס דרך '+pn0],this.rand); this.stats.pref=(this.stats.pref||0)+1; return fb; }
-      if(!act.prefOk && (!after0 || (before0 && via0+g.pathLen(after0) > bL+Math.max(5,0.35*bL)))){
+      if(false){
         var pn=g.P[rest0[0]].n, dn=this.destName(a), r0=this.rand();
         a.query={pts:act.points.slice(),alt:act.alt,legAlts:act.legAlts,t:this.t};
         fb.ok=false; fb.kind='query'; fb.ac=a; fb.msgs.push(a.cs+' יוצא ל'+dn+', והנתיב הזה מרחיק אותו. אם זה מכוון, אשר: "'+a.cs+' חיובי".');
@@ -1725,7 +1728,7 @@ Engine.prototype.apply0=function(act){
     a.assigned=act.alt;
     // sometimes the pilot mishears the altitude and flies what he read back
     var d=this.dcfg();
-    if(this.rand()<d.bust){ var wrong=act.alt+(this.rand()<0.5?500:-500); if(wrong>=800){ a.bust=wrong; a.bustT=this.t; a.bustKind='readback'; fb.bustAlt=wrong; } }
+    if(this.errOk(d.bust)){ var wrong=act.alt+(this.rand()<0.5?500:-500); if(wrong>=800){ a.bust=wrong; a.bustT=this.t; a.bustKind='readback'; fb.bustAlt=wrong; } }
     fb.ackAlt={alt:a.bust!=null?a.bust:act.alt, verb: (a.bust||act.alt)>was+50?'climb':((a.bust||act.alt)<was-50?'desc':'keep')};
   }
   // approve / deny pilot request
@@ -1755,7 +1758,7 @@ Engine.prototype.apply0=function(act){
   // reception items (first answer to a check-in): pressure, squawk, destination question
   if(act.qnh && a.qnhBust && act.qnh===a.qnhBust.right){ this.stats.rbFixed=(this.stats.rbFixed||0)+1; this.pts(2); fb.msgs.push('תיקנת את הלחץ של '+a.cs+'.'); this.emit('rbfix',{ac:a,what:'לחץ',dur:this.t-a.qnhBust.t}); a.qnhBust=null; a.qnhBias=0; act.rbFixed=true; }
   if(act.qnh){ did=true; fb.qnh=act.qnh; a.qnh=act.qnh;
-    if(!act.rbFixed && act.qnh===String(this.qnh) && a.rules!=='ifr' && this.rand()<(this.dcfg().rbx||0)){ var qn=+act.qnh, wq=String(qn+(this.rand()<0.5?10:-10)); a.qnhBust={right:act.qnh,wrong:wq,t:this.t}; a.qnh=wq; fb.qnh=wq; fb.rbErr=true; }
+    if(!act.rbFixed && act.qnh===String(this.qnh) && a.rules!=='ifr' && this.errOk(this.dcfg().rbx||0)){ var qn=+act.qnh, wq=String(qn+(this.rand()<0.5?10:-10)); a.qnhBust={right:act.qnh,wrong:wq,t:this.t}; a.qnh=wq; fb.qnh=wq; fb.rbErr=true; }
     if(act.qnh!==String(this.qnh)){ this.stats.qnhBad++; fb.ok=false; fb.kind=fb.kind||'qnh'; fb.msgs.push('הלחץ היום '+this.qnh+' ("לחץ '+qnhSay(this.qnh)+'"), לא '+act.qnh+'.'); fb.qnhBad=true; } }
   if(!act.squawk && act.sq3){ var ex3=String(a.squawk||this.sqNext); if(dupless(ex3)===dupless(act.sq3)) act.squawk=ex3; }
   if(act.squawk && a.sqBust && act.squawk===a.sqBust.right){ this.stats.rbFixed=(this.stats.rbFixed||0)+1; this.pts(2); fb.msgs.push('תיקנת את הקוד של '+a.cs+'.'); this.emit('rbfix',{ac:a,what:'קוד',dur:this.t-a.sqBust.t}); a.sqBust=null; a.squawk=act.squawk; fb.squawk=act.squawk; act.squawk=null; did=true; }
@@ -1763,10 +1766,10 @@ Engine.prototype.apply0=function(act){
   if(act.squawk){ did=true; fb.squawk=act.squawk; var hadSq=!!a.squawk;
     if(!a.squawk){ var exp=String(this.sqNext); if(act.squawk===exp) this.sqNext=sqAfter(exp); else { this.stats.sqOrder++; fb.sqOff=exp; fb.msgs.push(sqCvfr(act.squawk)?'קוד הכייל הבא בתור היה '+exp+'. נותנים לפי הסדר: 5120, 5121... ואחרי 5137 עוברים ל-5114, 5115.':'קוד '+act.squawk+' לא בטווח של פלוטו ל-CVFR (5114-5115, 5120-5137). הבא בתור: '+exp+'.'); if(sqCvfr(act.squawk)) this.sqNext=sqAfter(act.squawk); } }
     a.squawk=act.squawk;
-    if(!hadSq && !a.train && a.rules!=='ifr' && this.rand()<(this.dcfg().rbx||0)){ var sd=act.squawk.split(''), si=2+Math.floor(this.rand()*2), sw; if(si===2){ sw=sd[0]+sd[1]+sd[3]+sd[2]; } else { sw=sd.slice(0,3).join('')+String((+sd[3]+(this.rand()<0.5?1:9))%10); }
+    if(!hadSq && !a.train && a.rules!=='ifr' && !a.ifrDep && this.errOk(this.dcfg().rbx||0)){ var sd=act.squawk.split(''), si=2+Math.floor(this.rand()*2), sw; if(si===2){ sw=sd[0]+sd[1]+sd[3]+sd[2]; } else { sw=sd.slice(0,3).join('')+String((+sd[3]+(this.rand()<0.5?1:9))%10); }
       if(sw!==act.squawk){ a.sqBust={right:act.squawk,wrong:sw,t:this.t}; a.squawk=sw; fb.squawk=sw; fb.rbErr=true; } } }
   if(!a.received && a.rules!=='ifr' && !a.train && (act.points.length || act.alt!=null)){
-    a.received=true; fb.reception=true; fb.recMissing=[];
+    a.received=true; a.recT=this.t; fb.reception=true; fb.recMissing=[];
     if(!a.qnh) fb.recMissing.push('לחץ'); if(!a.squawk && !a.mil){ if(this.opts.clean) fb.recMissing.push('כייל'); else (fb.sqNote=fb.sqNote||[]).push('קבלה של '+a.cs+' בלי קוד כייל. בונוס: "על הטרנספונדר '+this.sqNext+'".'); }
     if(fb.recMissing.length){ fb.msgs.push('בקבלה חסר: '+fb.recMissing.join(', ')+'. הפריסט: "שלום, גובה ונקודות, לחץ '+qnhSay(this.qnh)+(a.mil?'':', על הטרנספונדר')+'"'); this.stats.recMissing=(this.stats.recMissing||0)+1; }
     else this.stats.recFull=(this.stats.recFull||0)+1;
@@ -1805,9 +1808,11 @@ Engine.prototype.suggest=function(a,n,from){ var g=this.g, lim=from!=null?from:t
 Engine.prototype.step=function(dt){
   var g=this.g, me=this, d=this.dcfg(); this.t+=dt; if(this.diff==='adapt') this.adapt(); if(this.mode==='sim'||this.mode==='guided') this.fxStep(dt); this.coordStep();
   if(this.mode==='sim'||this.opts.timed){ if(this.t>=SIM_LEN && !this.timeUp){ this.timeUp=true; this.emit('timeup',{}); } }
-  for(var pi=this.pre.length-1;pi>=0;pi--){ var pq=this.pre[pi]; if(this.t>=pq.t && this.radioFree()){ this.pre.splice(pi,1); pq.ac.precoord=true; this.ac.push(pq.ac); this.stats.spawned++; this.call(pq.ac,'entry'); this.emit('newac',{ac:pq.ac}); } }
+  for(var pi=this.pre.length-1;pi>=0;pi--){ var pq=this.pre[pi]; if(this.t>=pq.t && this.t>=60 && this.radioFree()){ this.pre.splice(pi,1); pq.ac.precoord=true; this.ac.push(pq.ac); this.stats.spawned++; this.call(pq.ac,'entry'); this.emit('newac',{ac:pq.ac}); } }
   if(!this.dzDone) this.dzInit();
-  if(this.dzPlan && (this.dzPlan.mode==='two' ? true : this.t>=Math.max(this.dzPlan.t,(this.dcfg().settle||0)) && this.radioFree())){ var dzm=this.dzPlan.mode; this.dzPlan=null; this.makeJumper(dzm); this.j15Due=this.t+(dzm==='takeoff'?40+this.rand()*80:(dzm==='two'?5:10)); this.j15Lead=dzm==='takeoff'?300:(dzm==='two'?150:110); }
+  if(this.dzPlan && this.t>=Math.max(this.dzPlan.t,(this.dcfg().settle||0),90) && this.radioFree() && !this.live().some(function(x){ return x.awaiting && !x.handed; })){ var dzm=this.dzPlan.mode; this.dzPlan=null; this.makeJumper(dzm); this.j15Due=this.t+(dzm==='takeoff'?40+this.rand()*80:(dzm==='two'?5:10)); this.j15Lead=dzm==='takeoff'?300:(dzm==='two'?150:110); }
+  if(this.heliDue==null) this.heliDue=(this.mode==='sim'||this.mode==='guided') && this.diff!=='easy' && !this.opts.noHeli ? Math.max(d.settle||0,90)+60+this.rand()*240 : -1;
+  if(this.heliDue>0 && this.t>=this.heliDue && this.radioFree() && !this.live().some(function(x){ return x.awaiting && x.from==null; })){ this.heliDue=-1; this.spawnHeli(); }
   if(this.j15Due && this.t>=this.j15Due && this.radioFree()){ this.j15Due=null; this.spawnJ15(this.j15Lead); }
   var alive=this.live(), waiting=alive.filter(function(a){return a.awaiting && a.from==null;}).length;
   if(this.t>=this.nextSpawn){
@@ -1832,10 +1837,10 @@ Engine.prototype.step=function(dt){
     if(a.train){ me.trainStep(a,dt); return; }
     if(a.jump){ me.jumpStep(a,dt); return; }
     // altitude
-    var tgt=me.target(a), rate=(a.mil?3000:700)/60*dt;
+    var tgt=me.target(a), rate=(a.mil?3000:(tgt<a.alt-50?1200:700))/60*dt;
     if(a.alt<tgt) a.alt=Math.min(tgt,a.alt+rate); else if(a.alt>tgt) a.alt=Math.max(tgt,a.alt-rate);
     // occasional silent altitude drift on harder levels
-    if(a.bust==null && a.assigned!=null && Math.abs(a.alt-a.assigned)<10 && me.rand()<d.bust*dt/600){ a.bust=a.assigned+(me.rand()<0.5?400:-400); a.bustT=me.t; a.bustKind='drift'; me.emit('drift',{ac:a}); }
+    if(a.bust==null && a.assigned!=null && Math.abs(a.alt-a.assigned)<10 && me.t-(me._errT==null?-1e9:me._errT)>150 && me.rand()<d.bust*dt/600){ me._errT=me.t; a.bust=a.assigned+(me.rand()<0.5?400:-400); a.bustT=me.t; a.bustKind='drift'; me.emit('drift',{ac:a}); }
     // movement
     if(a.vec!=null && a.state==='fly'){ var want=(a.vec-90)*Math.PI/180, dh=((want-a.hdg+3*Math.PI)%(2*Math.PI))-Math.PI, turn=3*Math.PI/180*dt;
       a.hdg+=Math.max(-turn,Math.min(turn,dh)); var stp=a.speed*SPEED_K/3600*dt*NM; a.x+=Math.cos(a.hdg)*stp; a.y+=Math.sin(a.hdg)*stp;
@@ -1877,8 +1882,9 @@ Engine.prototype.step=function(dt){
         a.swapAsked=true; a.pending={type:'tovfr',xf:xf}; a.awaiting=true; me.lastRadioT=me.t;
         me.radio(a, (me.rand()<0.5?'פלוטו ':'')+a.say+', '+(me.rand()<0.5?'מבקש לעבור ל-CVFR':'מבקש לבטל טיסת מכשירים')+(a.final==='haifa'?', לנחיתה בחיפה':''),'call',{request:true}); } }
     if(a.ifrDep && a.rules!=='ifr' && a.received && !a.pending && !a.handed && !a.swapAsked && me.radioFree()){ var mdI=g.byName['מחלף דרום'];
-      if(a.from===mdI || (a.to===mdI && me.remaining(a,mdI)<0.7)){ var xa={i:g.byName['ATLIT'],v:mdI}; a.swapAsked=true; a.pending={type:'toifr',xf:xa}; a.awaiting=true; me.lastRadioT=me.t;
-        me.radio(a, a.say+' '+me.altSay(a)+' מחלף דרום, מבקש להצטרף ל-IFR, 5000 ATLIT','call',{request:true}); } }
+      var xNear=g.xfer.filter(function(x){ return x.v===a.from || (x.v===a.to && me.remaining(a,x.v)<0.7); })[0];
+      if(a.from===mdI || (a.to===mdI && me.remaining(a,mdI)<0.7) || (xNear && me.t-(a.recT||0)>30)){ var xa=(a.from===mdI||a.to===mdI||!xNear)?{i:g.byName['ATLIT'],v:mdI}:xNear; a.swapAsked=true; a.pending={type:'toifr',xf:xa}; a.awaiting=true; me.lastRadioT=me.t;
+        me.radio(a, a.say+' '+me.altSay(a)+' '+g.P[xa.v].n+', מבקש להצטרף ל-IFR, '+g.P[xa.i].n,'call',{request:true}); } }
     if(d.swap && !a.ifrDep && a.rules!=='ifr' && !a.mil && !a.train && a.received && !a.pending && !a.handed && !a.swapAsked && me.radioFree() && a.from!=null){
       var xv=g.xfer.filter(function(x){ return x.v===a.to; })[0];
       if(xv && me.rand()<d.swap*dt/120){ a.swapAsked=true; a.pending={type:'toifr',xf:xv}; a.awaiting=true; me.lastRadioT=me.t;
@@ -2072,8 +2078,8 @@ function localInterpret(text,g,live,ctx){
     pre.radar=rd; }
   if(/סטטוס|סטאטוס|מה (ה)?מצב(ך|כם)?|מה איתך|מה אתכם|צנחנים באוויר\s*\?|יש צנחנים|כבר הצנחת|הצנחת\?|מתי (ה)?הצנחה|מתי אתה מצניח|כמה (זמן|דקות) (ל|עד )?(ה)?הצנחה|עוד כמה (זמן|דקות)|איפה אתה עומד/.test(text)) pre.jumpQ=true;
   if(/מוודא קשר עין|וודא קשר עין|אשר קשר עין|יש לך קשר עין|קשר עין\?/.test(text)){ pre.vmc=true; text=text.replace(/(מוודא|וודא|אשר|יש לך)?\s*קשר עין\??/g,' '); }
-  if(/מבוטל|הופסק|מבטל את|ביטול טיסת/.test(text)){ pre.cancel=true; var mt=text.match(/(בשעה|שעה)\s*(\d{1,2})\s*[:.]?\s*(\d{2})/)||text.match(/(בשעה|שעה)\s*(\d{2})(\d{2})/); if(mt) pre.cancelTime=(+mt[2])*60+(+mt[3]); else { var hw=heTime(text.slice(text.search(/בשעה|שעה/)>=0?text.search(/בשעה|שעה/):0)); if(hw!=null) pre.cancelTime=hw; }
-    text=text.replace(/(שירותי|שירות)?\s*(IFR|איי אף אר|אייפר|טיסת מכשירים)?\s*(מבוטלים|מבוטל|הופסקה|הופסק)/ig,' ').replace(/(בשעה|שעה)\s*\d{1,2}\s*[:.]?\s*\d{2}/,' '); }
+  if(/מבוטל|הופסק|מבטל את|ביטול טיסת|(^|\s)בוטל|מבטלים|מבטל (ה)?(IFR|איי אף אר|אייפר|טיסת|שירות)|ביטול (ה)?(IFR|איי אף אר|אייפר|שירות)/i.test(text)){ pre.cancel=true; var mt=text.match(/(בשעה|שעה)\s*(\d{1,2})\s*[:.]?\s*(\d{2})/)||text.match(/(בשעה|שעה)\s*(\d{2})(\d{2})/); if(mt) pre.cancelTime=(+mt[2])*60+(+mt[3]); else { var hw=heTime(text.slice(text.search(/בשעה|שעה/)>=0?text.search(/בשעה|שעה/):0)); if(hw!=null) pre.cancelTime=hw; }
+    text=text.replace(/(שירותי|שירות)?\s*(IFR|איי אף אר|אייפר|טיסת מכשירים)?\s*(מבוטלים|מבוטלות|מבוטלת|מבוטל|בוטלו|בוטל|הופסקה|הופסק)/ig,' ').replace(/(מבטלים|מבטל|ביטול)\s*(את)?\s*(ה)?(שירותי|שירות)?\s*(IFR|איי אף אר|אייפר|טיסת מכשירים|טיסת)?/ig,' ').replace(/(בשעה|שעה)\s*\d{1,2}\s*[:.]?\s*\d{2}/,' '); }
   // vectors: heading, right of the route, direct, back on the route
   var DW={'אפס':0,'אחת':1,'אחד':1,'שתיים':2,'שתים':2,'שניים':2,'שלוש':3,'שלושה':3,'ארבע':4,'ארבעה':4,'חמש':5,'חמישה':5,'שש':6,'שישה':6,'שבע':7,'שבעה':7,'שמונה':8,'תשע':9,'תשעה':9}, DWR='(אפס|אחת|אחד|שתיים|שתים|שניים|שלושה|שלוש|ארבעה|ארבע|חמישה|חמש|שישה|שש|שבעה|שבע|שמונה|תשעה|תשע)';
   text=text.replace(new RegExp('(טוס|פנה|תפנה|תטוס|כיוון|אזימוט|קח|תיקח|תקח|קחי)\\s*(כיוון\\s*)?'+DWR+'\\s+'+DWR+'\\s+'+DWR+'(?=[\\s,.]|$)'),function(m0,v,k,d1,d2,d3){ return v+' '+(k||'')+DW[d1]+''+DW[d2]+''+DW[d3]; });
@@ -2208,7 +2214,7 @@ var SVGNS='http://www.w3.org/2000/svg';
 function el(tag,attrs,parent){ var e=document.createElementNS(SVGNS,tag); for(var k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
 function lsGet(k,d){ try{ var v=localStorage.getItem(k); return v==null?d:v; }catch(e){ return d; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-var VERSION='גרסה 4.34 · 18.12';
+var VERSION='גרסה 4.35 · 19.12';
 if(/netlify\.app$/.test(location.hostname)) document.body.classList.add('netlify');
 DATA_AREAS=DATA.areas||[];
 var g=new Graph(buildNet(DATA)), eng=null, mode='home', diff=lsGet('cvfr_diff','medium'), running=false, paused=false;
@@ -2351,6 +2357,7 @@ function saveCfg(){ CFG.names=$('optNames').checked; CFG.typing=$('optTyping').c
 ['optNames','optTyping','optTap','optFx','optRec','srvUrl','srvCode'].forEach(function(id){ $(id).addEventListener('change',saveCfg); });
 function openSheet(){ $('sheet').hidden=false; $('resetConfirm').hidden=true; $('srvMsg').textContent=''; }
 $('setBtn').onclick=openSheet; $('homeSet').onclick=openSheet;
+$('optHeli').checked=lsGet('cvfr_heli','1')==='1'; $('optHeli').onchange=function(){ lsSet('cvfr_heli',this.checked?'1':'0'); };
 $('optDrPts').checked=lsGet('cvfr_drpts','0')==='1'; $('optDrPts').onchange=function(){ lsSet('cvfr_drpts',this.checked?'1':'0'); if(document.body.classList.contains('drhud')){ var show=this.checked; document.body.classList.toggle('drbare',!show); $('names').classList.toggle('off',!show); } };
 $('sheetClose').onclick=function(){ saveCfg(); $('sheet').hidden=true; };
 $('sheet').addEventListener('click',function(e){ if(e.target===this){ saveCfg(); this.hidden=true; } });
@@ -2831,7 +2838,7 @@ if(ADV){ var DTX={medium:'6 עד 9 כלים, התכנסויות, בקשות ומ
   Object.keys(DTX).forEach(function(k){ var b=document.querySelector('#diffSheet [data-d='+k+'] span'); if(b) b.textContent=DTX[k]; }); }
 function startSim(m){
   ensureCtx(); hiClear(); clearRoutes(); clearAc(); fitAll(); setScreen(m);
-  eng=new Engine(g,{diff:m==='guided'?'adapt':diff,mode:m==='sim'?'sim':'learn',timed:true}); eng.busy=function(){ return !!cur||transmitting||busyTx||queue.some(function(q){return q.kind!=='readback';}); };
+  eng=new Engine(g,{diff:m==='guided'?'adapt':diff,mode:m==='sim'?'sim':'learn',timed:true,noHeli:lsGet('cvfr_heli','1')!=='1'}); eng.busy=function(){ return !!cur||transmitting||busyTx||queue.some(function(q){return q.kind!=='readback';}); };
   warned={}; predicted={}; queue=[]; cur=null; Deb.reset(); Rec.reset(); $('pauseSheet').hidden=true; $('log').innerHTML=''; $('heard').textContent='';
   running=true; paused=false; $('pauseBtn').textContent='❚❚';
   if(useAI()||(!isMobile&&canTap())) getMic().catch(function(){}); else if(rec) askMic();
